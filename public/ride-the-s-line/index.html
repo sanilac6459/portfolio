@@ -1026,7 +1026,11 @@
         ov = $("ov");
       let W = 820,
         H = 360,
-        FLOOR = 320;
+        FLOOR = 320,
+        ZOOM = 1;
+      // VW is how much of the platform fits on screen; W is the whole platform, which scrolls with you
+      let VW = 820,
+        camX = 0;
 
       $("map").innerHTML = STATIONS.map(
         (s, i) =>
@@ -1042,21 +1046,35 @@
 
       function fit() {
         const dpr = devicePixelRatio || 1;
-        W = cv.parentElement.clientWidth;
+        const cssW = cv.parentElement.clientWidth;
+        // the whole platform fits on one screen, spaced out like the original
+        ZOOM = 1;
+        PSCALE = cssW < 600 ? 1.4 : 1.75;
+        PW = Math.round(18 * PSCALE);
+        PH = Math.round(30 * PSCALE);
+        VW = cssW / ZOOM;
+        W = VW;
         // tablets get a taller scene so the info board, poster and stairs don't crowd each other
         H = Math.round(
           Math.min(
             440,
-            Math.max(300, W * (W >= 600 && W < 1000 ? 0.56 : 0.42)),
+            Math.max(300, VW * (cssW >= 600 && cssW < 1000 ? 0.56 : 0.42)),
           ),
         );
         FLOOR = H - 34;
-        cv.style.height = H + "px";
-        cv.width = W * dpr;
-        cv.height = H * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cv.style.height = H * ZOOM + "px";
+        cv.width = Math.round(cssW * dpr);
+        cv.height = Math.round(H * ZOOM * dpr);
+        ctx.setTransform(dpr * ZOOM, 0, 0, dpr * ZOOM, 0, 0);
         if (station != null) layout(station, true);
+        followCam(1);
         draw();
+      }
+      // camera: keep you near the middle of the screen, without going past either end of the platform
+      function followCam(k) {
+        const target = P ? P.x + PW / 2 - VW / 2 : 0;
+        const t = Math.max(0, Math.min(W - VW, target));
+        camX += (t - camX) * k;
       }
 
       /* ---------- sound ---------- */
@@ -1579,8 +1597,11 @@
         toast = "",
         toastT = 0;
       const keys = { left: false, right: false, jump: false };
-      const PW = 18,
-        PH = 30;
+      // everyone is drawn a bit bigger than the original tiny figures
+      // (a bit less on phones, where the platform is narrow)
+      let PSCALE = 1.75,
+        PW = Math.round(18 * PSCALE),
+        PH = Math.round(30 * PSCALE);
 
       let GEO = null,
         people = [],
@@ -1645,7 +1666,7 @@
             { type: "leave", x: doors[0] + 10, face: 1, ...look() },
           ];
         const b = benches[0],
-          out = [{ type: "sit", x: b.x + b.w - 26, face: -1, ...look() }];
+          out = [{ type: "sit", x: b.x + b.w - 30, face: -1, ...look() }];
         if (i === MTA_STOP) {
           // two MTA coworkers in safety vests, just past the ramp, facing you
           const wx = (GEO.front ? GEO.front.w : 40) + (GEO.narrow ? 26 : 44);
@@ -1763,6 +1784,12 @@
             x < g.left.x0)
         );
       }
+      // trash can beside each bench (also solid, see the player physics)
+      function trashRect(b) {
+        const w = Math.round(16 * PSCALE * 0.85),
+          h = Math.round(24 * PSCALE * 0.85);
+        return { x: b.x - w - 10, w, h };
+      }
       function groundAt(x) {
         const g = GEO;
         let y = FLOOR;
@@ -1799,10 +1826,19 @@
         const f = FLOOR;
         GEO = buildGeo(i);
         if (train) train.len = GEO.trainLen;
-        const bw = GEO.narrow ? 60 : 90;
+        // bench and trash can grew with everyone, so a rider and an empty spot both fit
+        const bw = Math.round((GEO.narrow ? 60 : 90) * PSCALE);
         let bx = Math.min(W * 0.55, GEO.x0 - bw - (GEO.narrow ? 10 : 60));
         if (GEO.elev) bx = Math.max(bx, GEO.elev.x + GEO.elev.w + 14);
-        benches = [{ x: bx, y: f - 26, w: bw, h: 26 }];
+        benches = [
+          {
+            x: bx,
+            y: f - 26,
+            w: bw,
+            h: 26,
+            free: bw - Math.round(36 * PSCALE),
+          },
+        ];
         if (!keepPlayer) {
           const mk = (fx, fy) => ({ x: W * fx, y: f - fy, got: false });
           const patterns = [
@@ -1823,7 +1859,7 @@
           benches[0].sit = i < LAST;
           if (i < LAST)
             items.push({
-              x: benches[0].x + (benches[0].w - 40) / 2,
+              x: benches[0].x + benches[0].free / 2,
               y: benches[0].y - 46,
               got: false,
               kind: "rose",
@@ -1875,6 +1911,8 @@
           face: 1,
           bumpT: 0,
         };
+        camX = 0;
+        followCam(1);
         aboard = false;
         missed = 0;
         waitNarr = 0;
@@ -1916,8 +1954,12 @@
           requestAnimationFrame(() =>
             $("pad").scrollIntoView({ block: "end" }),
           );
+        // hello on the street first; the conductor starts once you're down in the station
         enterStation(0);
-        narrate(0);
+        phase = "intro";
+        introT = 0;
+        $("lbl").textContent = "now boarding";
+        $("msg").textContent = "the S line · first stop: HSTAT SEP";
         last = performance.now();
         if (!looping) {
           looping = true;
@@ -1957,8 +1999,10 @@
         return out;
       }
 
+      let finalT = 0;
       function finalStop() {
         phase = "final";
+        finalT = 0;
         $("lbl").textContent = "last stop";
         $("msg").textContent = "Your Team? · everyone please leave the train ♡";
         sfx.chime();
@@ -1970,7 +2014,12 @@
           if (phase !== "final") return;
           const waited = (performance.now() - shownAt) / 1000;
           const talking = soundOn && voice.busy();
-          if ((talking || waited < (soundOn ? 1 : 6)) && waited < 40) {
+          // ...and once you've walked up to the exit
+          const atExit = !P || P.x >= W - PW - 40;
+          if (
+            (talking || waited < (soundOn ? 1 : 6) || !atExit) &&
+            waited < 40
+          ) {
             setTimeout(waitForConductor, 200);
             return;
           }
@@ -1992,12 +2041,995 @@
         }
       }
 
+      /* ---------- intro: you wave hello on the street, then walk down into the station ---------- */
+      let introT = -1,
+        fadeT = 0;
+      const INTRO = {
+        fadeIn: 0.5,
+        talk: [0.5, 4],
+        walk: 4.2,
+        dark: [6.7, 7.2],
+        end: 7.2,
+      };
+      function endIntro() {
+        if (phase !== "intro") return;
+        introT = -1;
+        phase = "platform";
+        fadeT = 0.5;
+        narrate(0);
+      }
+      function updateIntro(dt) {
+        introT += dt;
+        if (introT >= INTRO.end) endIntro();
+      }
+      function introLayout() {
+        const narrow = W < 600,
+          gate = W * (narrow ? 0.6 : 0.7),
+          gw = narrow ? 110 : 140;
+        return {
+          narrow,
+          gate,
+          gw,
+          bigX: W * (narrow ? 0.3 : 0.36),
+          s: 1.12 * PSCALE,
+        };
+      }
+      // NYC street in the daytime: skyscrapers, water towers, yellow cabs
+      const CITY = (() => {
+        const r = seeded(41),
+          out = [];
+        let x = -10;
+        const kinds = [
+          ["#a8614c", "brick"],
+          ["#d6c9b2", "stone"],
+          ["#7f9db6", "glass"],
+          ["#b5735c", "brick"],
+          ["#c9c2b8", "stone"],
+          ["#6d8aa3", "glass"],
+        ];
+        while (x < 1700) {
+          const w = 44 + r() * 46,
+            [c, kind] = kinds[Math.floor(r() * kinds.length)];
+          out.push({
+            x,
+            w,
+            hf: 0.34 + r() * 0.4,
+            c,
+            kind,
+            tank: kind !== "glass" && r() < 0.45,
+          });
+          x += w + 1;
+        }
+        return out;
+      })();
+      function drawCity(t) {
+        const L = introLayout(),
+          base = FLOOR - 10;
+        const g = ctx.createLinearGradient(0, 0, 0, FLOOR);
+        g.addColorStop(0, "#6fb0e4");
+        g.addColorStop(0.6, "#b2d6ef");
+        g.addColorStop(1, "#e4ecee");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, FLOOR);
+        ctx.fillStyle = "rgba(255,250,225,.5)";
+        ctx.beginPath();
+        ctx.arc(W * 0.88, FLOOR * 0.16, 30, 0, 7);
+        ctx.fill();
+        ctx.fillStyle = "#fff8dc";
+        ctx.beginPath();
+        ctx.arc(W * 0.88, FLOOR * 0.16, 16, 0, 7);
+        ctx.fill();
+        // hazy far skyline and the Empire State / Chrysler silhouettes
+        for (let rep = 0; rep * 1400 < W; rep++)
+          for (const b of SKYLINE) {
+            if (b.layer) continue;
+            const x = b.x + rep * 1400;
+            if (x > W) continue;
+            ctx.fillStyle = "#bccad9";
+            ctx.fillRect(x, base - b.h * 1.35, b.w, b.h * 1.35);
+          }
+        drawLandmarks(0, true);
+        // near buildings: brick walk-ups with fire escapes, stone towers, glass towers
+        for (const b of CITY) {
+          if (b.x > W) break;
+          const h = FLOOR * b.hf,
+            top = base - 24 - h;
+          ctx.fillStyle = b.c;
+          ctx.fillRect(b.x, top, b.w, h + 24);
+          ctx.fillStyle = "rgba(40,40,60,.12)";
+          ctx.fillRect(b.x + b.w * 0.75, top, b.w * 0.25, h + 24);
+          ctx.fillStyle = "rgba(0,0,0,.18)";
+          ctx.fillRect(b.x - 1, top - 3, b.w + 2, 3);
+          if (b.kind === "glass") {
+            ctx.fillStyle = "rgba(220,238,250,.35)";
+            for (let wx = b.x + 4; wx < b.x + b.w - 4; wx += 8)
+              ctx.fillRect(wx, top + 4, 4, h + 16);
+          } else {
+            ctx.fillStyle = b.kind === "brick" ? "#3e4a5a" : "#5c6c80";
+            for (let wy = top + 8; wy < base - 14; wy += 14)
+              for (let wx = b.x + 6; wx < b.x + b.w - 8; wx += 11)
+                ctx.fillRect(wx, wy, 5, 8);
+            if (b.kind === "brick") {
+              // fire escape: railed landings with little stairs between them
+              const fx = b.x + b.w * 0.22,
+                fw = b.w * 0.5;
+              ctx.strokeStyle = "rgba(35,35,45,.85)";
+              ctx.lineWidth = 1;
+              for (let wy = top + 22; wy < base - 30; wy += 28) {
+                ctx.fillStyle = "rgba(35,35,45,.85)";
+                ctx.fillRect(fx, wy, fw, 1.6);
+                ctx.strokeRect(fx, wy - 5, fw, 5);
+                ctx.beginPath();
+                for (let k = fx + 4; k < fx + fw; k += 4) {
+                  ctx.moveTo(k, wy - 5);
+                  ctx.lineTo(k, wy);
+                }
+                if (wy + 28 < base - 30) {
+                  ctx.moveTo(fx + fw * 0.2, wy + 1.6);
+                  ctx.lineTo(fx + fw * 0.75, wy + 28);
+                }
+                ctx.stroke();
+              }
+            }
+          }
+          if (b.tank) {
+            const tx = b.x + b.w * 0.35;
+            ctx.fillStyle = "#6b4a36";
+            ctx.fillRect(tx, top - 16, 12, 11);
+            ctx.beginPath();
+            ctx.moveTo(tx - 1, top - 16);
+            ctx.lineTo(tx + 6, top - 22);
+            ctx.lineTo(tx + 13, top - 16);
+            ctx.fill();
+            ctx.fillStyle = "#3a2a22";
+            ctx.fillRect(tx + 1, top - 5, 1.5, 5);
+            ctx.fillRect(tx + 9.5, top - 5, 1.5, 5);
+          }
+        }
+        // street with yellow cabs going both ways
+        const road = base - 22;
+        ctx.fillStyle = "#4a4a52";
+        ctx.fillRect(0, road, W, 22);
+        ctx.fillStyle = "#e8c84a";
+        for (let x = 0; x < W; x += 28) ctx.fillRect(x, road + 10.5, 14, 1.5);
+        const cab = (x, y, dir) => {
+          ctx.fillStyle = "#f2c230";
+          rr(x, y - 9, 40, 8, 2);
+          ctx.fill();
+          rr(x + 9, y - 15, 20, 7, 2);
+          ctx.fill();
+          ctx.fillStyle = "#9fc6e0";
+          ctx.fillRect(x + 11, y - 14, 7, 5);
+          ctx.fillRect(x + 20, y - 14, 7, 5);
+          ctx.fillStyle = "#222";
+          ctx.fillRect(x, y - 5, 40, 1.2);
+          ctx.beginPath();
+          ctx.arc(x + 9, y - 1, 3, 0, 7);
+          ctx.arc(x + 31, y - 1, 3, 0, 7);
+          ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(x + 16, y - 17, 7, 2.4);
+          ctx.fillStyle = dir > 0 ? "#fff6c8" : "#e84a4a";
+          ctx.fillRect(x + 38, y - 8, 2, 2);
+          ctx.fillStyle = dir > 0 ? "#e84a4a" : "#fff6c8";
+          ctx.fillRect(x, y - 8, 2, 2);
+        };
+        const span = W + 120;
+        cab(((t * 90) % span) - 60, road + 10, 1);
+        cab(span - ((t * 70 + W * 0.5) % span) - 60, road + 21, -1);
+        // sidewalk and a street lamp
+        ctx.fillStyle = "#cfc8c0";
+        ctx.fillRect(0, base, W, H - base);
+        ctx.fillStyle = "#e2dcd5";
+        ctx.fillRect(0, base, W, 2);
+        ctx.strokeStyle = "#bdb5ad";
+        ctx.lineWidth = 1;
+        for (let x = 20; x < W; x += 60) {
+          ctx.beginPath();
+          ctx.moveTo(x, base + 2);
+          ctx.lineTo(x, H);
+          ctx.stroke();
+        }
+        const lpx = W * 0.12;
+        ctx.fillStyle = "#3d4a44";
+        ctx.fillRect(lpx - 1.5, base - 70, 3, 70);
+        ctx.fillRect(lpx - 1.5, base - 70, 14, 3);
+        ctx.fillRect(lpx + 9, base - 70, 6, 5);
+        // subway entrance with the green globe lamps
+        const x0 = L.gate,
+          gw = L.gw,
+          top = base;
+        ctx.fillStyle = "#3a3438";
+        ctx.fillRect(x0, top, gw, H - top);
+        ctx.fillStyle = "#6b6266";
+        for (let k = 0; k < 7; k++)
+          ctx.fillRect(x0 + (k * gw) / 7, top + k * 5 + 4, gw / 7 + 1, 2);
+        ctx.strokeStyle = "#2f6b4c";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x0 - 4, top - 34);
+        ctx.lineTo(x0 + gw + 4, top - 34);
+        ctx.stroke();
+        ctx.lineWidth = 2;
+        for (let x = x0; x <= x0 + gw + 1; x += gw / 6) {
+          ctx.beginPath();
+          ctx.moveTo(x, top - 34);
+          ctx.lineTo(x, top);
+          ctx.stroke();
+        }
+        for (const lx of [x0 - 4, x0 + gw + 4]) {
+          ctx.fillStyle = "#2a5c42";
+          ctx.fillRect(lx - 2, top - 70, 4, 70);
+          ctx.fillStyle = "#5fc48a";
+          ctx.beginPath();
+          ctx.arc(lx, top - 76, 7, 0, 7);
+          ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,.6)";
+          ctx.beginPath();
+          ctx.arc(lx - 2, top - 78, 2, 0, 7);
+          ctx.fill();
+        }
+        const sw = gw + 20,
+          sx2 = x0 + gw / 2 - sw / 2,
+          sy2 = top - 58;
+        ctx.fillStyle = "#111";
+        rr(sx2, sy2, sw, 18, 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(sx2, sy2 + 2, sw, 1);
+        ctx.fillStyle = "#c2185b";
+        ctx.beginPath();
+        ctx.arc(sx2 + 12, sy2 + 10, 6, 0, 7);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = "700 8px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("S", sx2 + 12, sy2 + 10.5);
+        ctx.font = "700 10px Arial";
+        ctx.textAlign = "left";
+        ctx.fillText("Station", sx2 + 22, sy2 + 10.5);
+      }
+      // East Village-style block: orange brick walk-ups, fire escapes, little shops and sidewalk seating
+      const BLOCK = (() => {
+        const r = seeded(77),
+          out = [];
+        let x = -20;
+        const bricks = ["#c4643c", "#b8582f", "#cf7445", "#bd6140"],
+          shops = ["awning", "cafe", "door", "stickers", "awning2", "cafe"];
+        let k = 0;
+        while (x < 1800) {
+          const w = 150 + r() * 60;
+          out.push({
+            x,
+            w,
+            c: bricks[k % bricks.length],
+            shop: shops[k % shops.length],
+            fire: r() < 0.55,
+            ac: r(),
+            flowers: r() < 0.6,
+            seed: r(),
+          });
+          x += w;
+          k++;
+        }
+        return out;
+      })();
+      function drawStreetBlock(t) {
+        const L = introLayout(),
+          base = FLOOR - 10,
+          store = base - Math.min(78, FLOOR * 0.2),
+          floorH = Math.max(56, Math.min(74, FLOOR * 0.18));
+        ctx.fillStyle = "#9fc7e6";
+        ctx.fillRect(0, 0, W, H);
+        for (const b of BLOCK) {
+          if (b.x > W) break;
+          // brick facade with faint mortar lines
+          ctx.fillStyle = b.c;
+          ctx.fillRect(b.x, 0, b.w + 1, base);
+          ctx.fillStyle = "rgba(90,30,15,.12)";
+          for (let y = 3; y < store; y += 6) ctx.fillRect(b.x, y, b.w, 1);
+          ctx.fillStyle = "rgba(60,20,10,.25)";
+          ctx.fillRect(b.x, 0, 2, base);
+          // upper-floor windows: stone lintel and sill, a few AC units and flower boxes
+          const nWin = Math.max(2, Math.floor(b.w / 52)),
+            gap = b.w / nWin;
+          for (let fy = store - floorH; fy > -floorH; fy -= floorH) {
+            for (let i = 0; i < nWin; i++) {
+              const wx = b.x + gap * i + gap / 2 - 13,
+                wy = fy + 10,
+                ww = 26,
+                wh = floorH - 26;
+              ctx.fillStyle = "#ddd2bf";
+              ctx.fillRect(wx - 4, wy - 6, ww + 8, 5);
+              ctx.fillStyle = "#efe9de";
+              ctx.fillRect(wx - 1.5, wy - 1.5, ww + 3, wh + 3);
+              ctx.fillStyle = "#2f3d4c";
+              ctx.fillRect(wx, wy, ww, wh);
+              ctx.fillStyle = "rgba(170,205,230,.35)";
+              ctx.fillRect(wx + 2, wy + 2, ww * 0.4, wh - 4);
+              ctx.fillStyle = "#efe9de";
+              ctx.fillRect(wx, wy + wh / 2 - 1, ww, 2);
+              ctx.fillStyle = "#ddd2bf";
+              ctx.fillRect(wx - 3, wy + wh + 1.5, ww + 6, 3);
+              const pick = (b.seed * 13 + i * 7 + fy) % 5;
+              if (pick < 1) {
+                ctx.fillStyle = "#e4e4e0";
+                ctx.fillRect(wx + 5, wy + wh - 11, 16, 10);
+                ctx.fillStyle = "#b8b8b4";
+                for (let g = 0; g < 4; g++)
+                  ctx.fillRect(wx + 7 + g * 3.5, wy + wh - 9, 1.5, 6);
+              } else if (b.flowers && pick < 2) {
+                ctx.fillStyle = "#5a3a28";
+                ctx.fillRect(wx - 2, wy + wh + 4, ww + 4, 4);
+                ctx.fillStyle = "#4f8a3e";
+                for (let g = 0; g < 6; g++) {
+                  ctx.beginPath();
+                  ctx.arc(wx + g * 5 + 1, wy + wh + 3, 3, 0, 7);
+                  ctx.fill();
+                }
+                ctx.fillStyle = "#e85a7a";
+                ctx.fillRect(wx + 6, wy + wh + 1, 2, 2);
+                ctx.fillRect(wx + 17, wy + wh, 2, 2);
+              }
+            }
+            // black fire escape: railed landing and a ladder down to the next one
+            if (b.fire) {
+              const fx = b.x + gap * 0.5 - 22,
+                fw = Math.min(b.w - 10, gap + 40),
+                ly = fy + floorH - 12;
+              ctx.fillStyle = "#1c1c20";
+              ctx.fillRect(fx, ly, fw, 3);
+              ctx.strokeStyle = "#1c1c20";
+              ctx.lineWidth = 1.2;
+              ctx.strokeRect(fx, ly - 12, fw, 12);
+              ctx.beginPath();
+              for (let k = fx + 5; k < fx + fw; k += 5) {
+                ctx.moveTo(k, ly - 12);
+                ctx.lineTo(k, ly);
+              }
+              ctx.stroke();
+              if (ly + floorH < store) {
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(fx + fw * 0.3, ly + 3);
+                ctx.lineTo(fx + fw * 0.8, ly + floorH - 12);
+                ctx.stroke();
+              }
+            }
+          }
+          // storefront band
+          ctx.fillStyle = "#d9cdb8";
+          ctx.fillRect(b.x, store - 6, b.w, 6);
+          const sx = b.x + 10,
+            sw = b.w - 20,
+            sh = base - store;
+          if (b.shop === "awning" || b.shop === "awning2") {
+            ctx.fillStyle = b.shop === "awning" ? "#c8262a" : "#2b3f66";
+            ctx.fillRect(b.x, store, b.w, sh);
+            ctx.fillStyle = "#2a2a30";
+            ctx.fillRect(sx + 6, store + 22, sw - 12, sh - 26);
+            ctx.fillStyle = "rgba(255,225,170,.35)";
+            ctx.fillRect(sx + 8, store + 24, sw - 16, sh - 30);
+            ctx.fillStyle = b.shop === "awning" ? "#e0353a" : "#34507f";
+            ctx.beginPath();
+            ctx.moveTo(b.x + 2, store + 2);
+            ctx.lineTo(b.x + b.w - 2, store + 2);
+            ctx.lineTo(b.x + b.w + 6, store + 18);
+            ctx.lineTo(b.x - 6, store + 18);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = "rgba(255,255,255,.85)";
+            for (let k = b.x + 4; k < b.x + b.w; k += 16)
+              ctx.fillRect(k, store + 15, 8, 3);
+          } else if (b.shop === "cafe") {
+            ctx.fillStyle = "#6b4a2e";
+            ctx.fillRect(b.x, store, b.w, sh);
+            ctx.fillStyle = "#c79a52";
+            ctx.fillRect(sx, store + 4, sw, 12);
+            ctx.fillStyle = "#3a2414";
+            ctx.font = "700 9px Georgia, serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("CAFÉ", sx + sw / 2, store + 10.5);
+            ctx.fillStyle = "#2a1e18";
+            ctx.fillRect(sx, store + 20, sw, sh - 22);
+            ctx.fillStyle = "rgba(255,210,140,.45)";
+            ctx.fillRect(sx + 3, store + 22, sw * 0.55, sh - 26);
+            ctx.fillStyle = "#3b5f8a";
+            ctx.fillRect(sx + sw * 0.66, store + 22, sw * 0.26, sh - 22);
+          } else if (b.shop === "door") {
+            ctx.fillStyle = b.c;
+            ctx.fillRect(b.x, store, b.w, sh);
+            const dx = b.x + b.w / 2 - 14;
+            ctx.fillStyle = "#cfc4b0";
+            ctx.fillRect(dx - 6, store + 4, 40, sh - 4);
+            ctx.beginPath();
+            ctx.arc(dx + 14, store + 14, 20, Math.PI, 0);
+            ctx.fill();
+            ctx.fillStyle = "#24406e";
+            ctx.fillRect(dx, store + 14, 28, sh - 14);
+            ctx.beginPath();
+            ctx.arc(dx + 14, store + 14, 14, Math.PI, 0);
+            ctx.fill();
+            ctx.fillStyle = "#e9c46a";
+            ctx.fillRect(dx + 21, store + sh / 2 + 6, 2, 2);
+            ctx.fillStyle = "#2a2a30";
+            ctx.fillRect(b.x + 8, store + 16, 22, sh - 22);
+            ctx.fillRect(b.x + b.w - 30, store + 16, 22, sh - 22);
+          } else {
+            // wall covered in stickers and posters
+            ctx.fillStyle = "#e8dcc8";
+            ctx.fillRect(b.x, store, b.w, sh);
+            const r = seeded(Math.floor(b.seed * 999) + 3),
+              cols = [
+                "#e85a8a",
+                "#f2c230",
+                "#3fa7d6",
+                "#ffffff",
+                "#2b2b2b",
+                "#e86a3a",
+                "#7ac17a",
+                "#b07ad6",
+              ];
+            for (let k = 0; k < 60; k++) {
+              ctx.fillStyle = cols[Math.floor(r() * cols.length)];
+              ctx.fillRect(
+                b.x + r() * (b.w - 10),
+                store + 4 + r() * (sh - 12),
+                5 + r() * 10,
+                4 + r() * 8,
+              );
+            }
+            ctx.fillStyle = "#2a2a30";
+            ctx.fillRect(b.x + b.w * 0.4, store + 18, 24, sh - 18);
+          }
+        }
+        // sidewalk and curb
+        ctx.fillStyle = "#b9b2ab";
+        ctx.fillRect(0, base, W, H - base);
+        ctx.fillStyle = "#cfc9c2";
+        ctx.fillRect(0, base, W, 2);
+        ctx.strokeStyle = "#a59e97";
+        ctx.lineWidth = 1;
+        for (let x = 20; x < W; x += 60) {
+          ctx.beginPath();
+          ctx.moveTo(x, base + 2);
+          ctx.lineTo(x, H);
+          ctx.stroke();
+        }
+        // sidewalk seating, a street tree, a bike and a sign post (kept clear of you and the subway)
+        const clear = (x) =>
+          Math.abs(x - L.bigX) > 46 &&
+          (x < L.gate - 40 || x > L.gate + L.gw + 30);
+        for (let x = 30; x < W; x += 150)
+          if (clear(x)) {
+            ctx.fillStyle = "#a9773e";
+            ctx.fillRect(x - 26, base - 14, 52, 3);
+            ctx.fillRect(x - 24, base - 11, 3, 11);
+            ctx.fillRect(x + 21, base - 11, 3, 11);
+            ctx.fillStyle = "#8a5e2e";
+            ctx.fillRect(x - 30, base - 9, 10, 9);
+            ctx.fillRect(x + 20, base - 9, 10, 9);
+            ctx.fillStyle = "#4f8a3e";
+            ctx.beginPath();
+            ctx.arc(x - 25, base - 11, 5, 0, 7);
+            ctx.arc(x + 25, base - 11, 5, 0, 7);
+            ctx.fill();
+          }
+        const tx = W * 0.08;
+        if (clear(tx)) {
+          ctx.fillStyle = "#5a3e2c";
+          ctx.fillRect(tx - 2, base - 70, 4, 70);
+          for (const [dx, dy, rr2, c] of [
+            [0, -84, 22, "#4f8a3e"],
+            [-16, -74, 15, "#5f9a4a"],
+            [15, -72, 16, "#6aa652"],
+            [3, -94, 13, "#79b85c"],
+          ]) {
+            ctx.fillStyle = c;
+            ctx.beginPath();
+            ctx.arc(tx + dx, base + dy, rr2, 0, 7);
+            ctx.fill();
+          }
+        }
+        const bx = W * 0.2;
+        if (Math.abs(bx - L.bigX) > 50 && clear(bx)) {
+          ctx.strokeStyle = "#2a2a30";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(bx - 9, base - 7, 7, 0, 7);
+          ctx.arc(bx + 11, base - 7, 7, 0, 7);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(bx - 9, base - 7);
+          ctx.lineTo(bx - 1, base - 18);
+          ctx.lineTo(bx + 8, base - 18);
+          ctx.lineTo(bx + 11, base - 7);
+          ctx.moveTo(bx - 1, base - 18);
+          ctx.lineTo(bx + 2, base - 8);
+          ctx.lineTo(bx + 8, base - 18);
+          ctx.stroke();
+        }
+      }
+      // NYC subway entrance: green cast-iron railing, black station sign, "Subway" sign on top
+      function drawSubwayEntrance(front) {
+        const L = introLayout(),
+          base = FLOOR - 10,
+          x0 = L.gate,
+          gw = L.gw,
+          rh = Math.max(38, Math.min(54, FLOOR * 0.13)),
+          top = base - rh;
+        const green = "#1f6b5a",
+          greenHi = "#2e8a74";
+        if (!front) {
+          // tall lamp post at the open end
+          ctx.fillStyle = green;
+          ctx.fillRect(x0 - 6, top - 46, 5, rh + 46);
+          ctx.fillRect(x0 - 8, top - 50, 9, 6);
+          return;
+        }
+        // railing frame and corner posts
+        ctx.fillStyle = green;
+        ctx.fillRect(x0, top, gw, 4);
+        ctx.fillRect(x0, base - 5, gw, 5);
+        for (const px of [x0, x0 + gw - 7]) {
+          ctx.fillRect(px, top - 4, 7, rh + 4);
+          ctx.fillStyle = greenHi;
+          ctx.fillRect(px + 1, top - 4, 2, rh + 4);
+          ctx.fillStyle = green;
+        }
+        // upright bars all along the railing
+        ctx.fillStyle = green;
+        for (let x = x0 + 10; x < x0 + gw - 8; x += 8)
+          ctx.fillRect(x - 0.8, top, 1.6, rh - 4);
+        // spiky finials along the top rail
+        ctx.fillStyle = green;
+        for (let x = x0 + 10; x < x0 + gw - 8; x += 8) {
+          ctx.beginPath();
+          ctx.moveTo(x - 2, top);
+          ctx.lineTo(x, top - 5);
+          ctx.lineTo(x + 2, top);
+          ctx.fill();
+        }
+        // ornate grille in the lower part
+        ctx.strokeStyle = green;
+        ctx.lineWidth = 1.2;
+        for (let x = x0 + 12; x < x0 + gw - 10; x += 12) {
+          ctx.strokeRect(x - 3, base - 13, 6, 6);
+          ctx.beginPath();
+          ctx.arc(x + 6, base - 10, 2.5, 0, 7);
+          ctx.stroke();
+        }
+        // black station sign on the railing
+        const sw = gw - 26,
+          sx = x0 + 13,
+          sy = top + 6,
+          sh = rh - 22;
+        ctx.fillStyle = "#111";
+        ctx.fillRect(sx, sy, sw, sh);
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(sx, sy + 1.5, sw, 0.8);
+        const fs = Math.max(8, Math.min(11, sh * 0.55));
+        ctx.font = `700 ${fs}px Arial`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#fff";
+        ctx.fillText("HSTAT SEP", sx + 5, sy + sh / 2 + 1);
+        ctx.fillStyle = "#c2185b";
+        ctx.beginPath();
+        ctx.arc(sx + sw - 10, sy + sh / 2 + 0.5, Math.min(6, sh / 2 - 1), 0, 7);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = `700 ${fs - 1}px Arial`;
+        ctx.textAlign = "center";
+        ctx.fillText("S", sx + sw - 10, sy + sh / 2 + 1);
+        // "Subway" sign mounted on the far end, green frame with a scroll
+        const bw = Math.min(104, gw * 0.66),
+          bh = 24,
+          bx = x0 + gw - bw - 2,
+          by = top - bh - 10;
+        ctx.fillStyle = green;
+        ctx.fillRect(bx + bw - 9, by + bh, 5, 12);
+        ctx.fillRect(bx - 3, by - 3, bw + 6, bh + 6);
+        ctx.strokeStyle = green;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(bx - 6, by + bh / 2, 5, -Math.PI / 2, Math.PI / 2, true);
+        ctx.stroke();
+        ctx.fillStyle = "#111";
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = "#fff";
+        ctx.font = "700 16px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("Subway", bx + bw / 2, by + bh / 2 + 1);
+      }
+      // your in-game look, facing the screen: same shapes, plus eyes and a smile
+      function drawFrontMe(cx, foot, s, t, wave) {
+        const skin = "#c99272",
+          hair = "#111014",
+          coat = "#222226",
+          inner = "#4a1a2a",
+          pants = "#1d1b22";
+        const hip = foot - 15 * s,
+          sh = hip - 13 * s,
+          headR = 3.6 * s,
+          hy = sh - 2 * s - headR;
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.fillStyle = "rgba(0,0,0,.22)";
+        ctx.beginPath();
+        ctx.ellipse(cx, foot + 1, 8 * s, 1.6 * s, 0, 0, 7);
+        ctx.fill();
+        // long wavy hair behind
+        ctx.fillStyle = hair;
+        rr(
+          cx - headR - 0.8 * s,
+          hy - headR * 0.4,
+          headR * 2 + 1.6 * s,
+          headR + 10 * s,
+          2 * s,
+        );
+        ctx.fill();
+        for (let k = 0; k < 4; k++) {
+          ctx.beginPath();
+          ctx.arc(
+            cx - headR + k * ((headR * 2) / 3),
+            hy + headR + 9 * s,
+            1.4 * s,
+            0,
+            7,
+          );
+          ctx.fill();
+        }
+        // legs and shoes
+        ctx.strokeStyle = pants;
+        ctx.lineWidth = 3.8 * s;
+        ctx.beginPath();
+        ctx.moveTo(cx - 1.8 * s, hip);
+        ctx.lineTo(cx - 1.8 * s, foot - 1.5);
+        ctx.moveTo(cx + 1.8 * s, hip);
+        ctx.lineTo(cx + 1.8 * s, foot - 1.5);
+        ctx.stroke();
+        ctx.fillStyle = "#1e1a22";
+        ctx.beginPath();
+        ctx.ellipse(cx - 2.2 * s, foot - 0.8, 2.2 * s, 1.2 * s, 0, 0, 7);
+        ctx.ellipse(cx + 2.2 * s, foot - 0.8, 2.2 * s, 1.2 * s, 0, 0, 7);
+        ctx.fill();
+        // coat with the maroon turtleneck showing down the middle
+        ctx.fillStyle = coat;
+        ctx.beginPath();
+        ctx.moveTo(cx - 5.4 * s, sh + 1.4 * s);
+        ctx.quadraticCurveTo(
+          cx - 5.6 * s,
+          sh - 0.4 * s,
+          cx - 3.2 * s,
+          sh - 0.7 * s,
+        );
+        ctx.lineTo(cx + 3.2 * s, sh - 0.7 * s);
+        ctx.quadraticCurveTo(
+          cx + 5.6 * s,
+          sh - 0.4 * s,
+          cx + 5.4 * s,
+          sh + 1.4 * s,
+        );
+        ctx.lineTo(cx + 4.4 * s, hip + 1);
+        ctx.lineTo(cx - 4.4 * s, hip + 1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = inner;
+        ctx.fillRect(cx - 1.3 * s, sh - 0.7 * s, 2.6 * s, hip - sh);
+        // rose tote on the left
+        ctx.strokeStyle = "#ec5a86";
+        ctx.lineWidth = 0.6 * s;
+        ctx.beginPath();
+        ctx.moveTo(cx - 3.6 * s, sh);
+        ctx.lineTo(cx - 6.6 * s, hip - 4 * s);
+        ctx.stroke();
+        ctx.fillStyle = "#c2185b";
+        rr(cx - 9.4 * s, hip - 5 * s, 5.6 * s, 6.4 * s, 1.2 * s);
+        ctx.fill();
+        // left arm down, right arm waving
+        ctx.strokeStyle = coat;
+        ctx.lineWidth = 2.4 * s;
+        ctx.beginPath();
+        ctx.moveTo(cx - 4.6 * s, sh + 0.8 * s);
+        ctx.lineTo(cx - 5.6 * s, hip - 1 * s);
+        ctx.stroke();
+        ctx.fillStyle = skin;
+        ctx.beginPath();
+        ctx.arc(cx - 5.6 * s, hip - 0.4 * s, 1.2 * s, 0, 7);
+        ctx.fill();
+        if (wave) {
+          const wob = Math.sin(t * 9) * 1.6 * s,
+            hx = cx + 7.5 * s + wob,
+            hyy = sh - 7 * s;
+          ctx.beginPath();
+          ctx.moveTo(cx + 4.6 * s, sh + 0.8 * s);
+          ctx.lineTo(cx + 7 * s, sh - 2 * s);
+          ctx.lineTo(hx, hyy);
+          ctx.stroke();
+          ctx.fillStyle = skin;
+          ctx.beginPath();
+          ctx.arc(hx, hyy, 1.3 * s, 0, 7);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(cx + 4.6 * s, sh + 0.8 * s);
+          ctx.lineTo(cx + 5.6 * s, hip - 1 * s);
+          ctx.stroke();
+          ctx.fillStyle = skin;
+          ctx.beginPath();
+          ctx.arc(cx + 5.6 * s, hip - 0.4 * s, 1.2 * s, 0, 7);
+          ctx.fill();
+        }
+        // neck (turtleneck) and gold necklace
+        ctx.fillStyle = inner;
+        ctx.fillRect(cx - 1.1 * s, sh - 2.4 * s, 2.2 * s, 2.6 * s);
+        ctx.fillStyle = "#e0b64a";
+        ctx.beginPath();
+        ctx.arc(cx, sh + 0.6 * s, 0.7 * s, 0, 7);
+        ctx.fill();
+        // face
+        ctx.fillStyle = skin;
+        ctx.beginPath();
+        ctx.ellipse(cx, hy, headR * 0.92, headR, 0, 0, 7);
+        ctx.fill();
+        // hair on top and framing both sides of the face
+        ctx.fillStyle = hair;
+        ctx.beginPath();
+        ctx.ellipse(
+          cx,
+          hy - headR * 0.45,
+          headR * 1.02,
+          headR * 0.62,
+          0,
+          Math.PI,
+          0,
+        );
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(cx - headR, hy - headR * 0.45);
+        ctx.quadraticCurveTo(
+          cx - headR * 0.1,
+          hy - headR * 0.5,
+          cx + headR * 0.55,
+          hy - headR * 0.05,
+        );
+        ctx.lineTo(cx + headR, hy - headR * 0.45);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(
+          cx - headR * 0.92,
+          hy + headR * 0.1,
+          headR * 0.26,
+          headR * 0.85,
+          0,
+          0,
+          7,
+        );
+        ctx.ellipse(
+          cx + headR * 0.92,
+          hy + headR * 0.1,
+          headR * 0.26,
+          headR * 0.85,
+          0,
+          0,
+          7,
+        );
+        ctx.fill();
+        // eyes with a little shine, behind black glasses
+        const blink = t % 3.4 < 0.12,
+          ey = hy + headR * 0.12;
+        for (const ex of [-1.45 * s, 1.45 * s]) {
+          if (blink) {
+            ctx.fillStyle = "#1a1014";
+            ctx.fillRect(cx + ex - 0.6 * s, ey, 1.2 * s, 0.3 * s);
+            continue;
+          }
+          ctx.fillStyle = "#2a1810";
+          ctx.beginPath();
+          ctx.ellipse(cx + ex, ey, 0.55 * s, 0.68 * s, 0, 0, 7);
+          ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.beginPath();
+          ctx.arc(cx + ex + 0.2 * s, ey - 0.25 * s, 0.2 * s, 0, 7);
+          ctx.fill();
+        }
+        ctx.strokeStyle = "#111";
+        ctx.lineWidth = 0.45 * s;
+        ctx.strokeRect(cx - 2.75 * s, ey - 0.95 * s, 2.5 * s, 1.85 * s);
+        ctx.strokeRect(cx + 0.25 * s, ey - 0.95 * s, 2.5 * s, 1.85 * s);
+        ctx.beginPath();
+        ctx.moveTo(cx - 0.25 * s, ey - 0.4 * s);
+        ctx.lineTo(cx + 0.25 * s, ey - 0.4 * s);
+        ctx.stroke();
+        // blush and a smile
+        ctx.fillStyle = "rgba(236,90,134,.35)";
+        ctx.beginPath();
+        ctx.ellipse(
+          cx - 2.2 * s,
+          hy + headR * 0.55,
+          0.7 * s,
+          0.38 * s,
+          0,
+          0,
+          7,
+        );
+        ctx.ellipse(
+          cx + 2.2 * s,
+          hy + headR * 0.55,
+          0.7 * s,
+          0.38 * s,
+          0,
+          0,
+          7,
+        );
+        ctx.fill();
+        ctx.fillStyle = "#7a2a36";
+        ctx.beginPath();
+        ctx.moveTo(cx - 1.05 * s, hy + headR * 0.5);
+        ctx.quadraticCurveTo(
+          cx,
+          hy + headR * 0.95,
+          cx + 1.05 * s,
+          hy + headR * 0.5,
+        );
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(cx - 0.7 * s, hy + headR * 0.5, 1.4 * s, 0.25 * s);
+        ctx.restore();
+      }
+      // two-line speech bubble for the hello
+      function bigBubble(lines, bx, by, tailX, alpha, leftAt = null) {
+        if (alpha <= 0) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const fs = W < 600 ? 12 : 15;
+        ctx.font = `700 ${fs}px 'Space Grotesk', system-ui, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const tw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 28,
+          th = lines.length * (fs + 6) + 16;
+        const x =
+          leftAt != null
+            ? leftAt
+            : Math.max(8, Math.min(W - tw - 8, bx - tw / 2));
+        ctx.shadowColor = "rgba(60,40,60,.25)";
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetY = 2;
+        ctx.fillStyle = "#fff";
+        rr(x, by - th, tw, th, 14);
+        ctx.fill();
+        ctx.shadowColor = "transparent";
+        ctx.strokeStyle = "rgba(194,24,91,.35)";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(tailX - 7, by - 1);
+        ctx.lineTo(tailX + 7, by - 1);
+        ctx.lineTo(tailX, by + 10);
+        ctx.fill();
+        lines.forEach((l, k) => {
+          ctx.fillStyle = k ? "#c2185b" : "#1c1014";
+          ctx.fillText(l, x + tw / 2, by - th + 8 + (fs + 6) * (k + 0.5));
+        });
+        ctx.restore();
+      }
+      function drawIntro() {
+        const t = Math.max(0, introT),
+          L = introLayout(),
+          I = INTRO;
+        drawStreetBlock(t);
+        drawSubwayEntrance(false);
+        const foot = FLOOR - 4,
+          s = L.s,
+          top = FLOOR - 10;
+        const facing = t < I.walk;
+        if (facing) {
+          drawFrontMe(L.bigX, foot, s, t, t > 0.3 && t < I.talk[1]);
+          const ba =
+            t < I.talk[0] || t > I.talk[1]
+              ? 0
+              : Math.min(1, (t - I.talk[0]) * 5, (I.talk[1] - t) * 4);
+          const headTop = foot - 37 * s;
+          bigBubble(
+            ["Hi, I'm Sanila!", "Come along on my journey ♡"],
+            L.bigX,
+            headTop - 16,
+            L.bigX,
+            ba,
+          );
+        } else {
+          // turn and walk over, then down the stairs
+          const speed = (L.gate + L.gw * 0.75 - L.bigX) / (I.dark[1] - I.walk),
+            x = L.bigX + (t - I.walk) * speed;
+          // you go in at the open end and down the stairs behind the railing
+          const down = Math.max(0, x - (L.gate + 4)),
+            f = top + down * 0.55 + 6;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, W, top + 6);
+          ctx.clip();
+          if (x < L.gate) {
+            ctx.fillStyle = "rgba(0,0,0,.22)";
+            ctx.beginPath();
+            ctx.ellipse(x, f + 1, 8 * s, 1.6 * s, 0, 0, 7);
+            ctx.fill();
+          }
+          drawPerson({
+            player: true,
+            noShadow: true,
+            type: "stand",
+            x,
+            foot: f,
+            s,
+            face: 1,
+            walk: true,
+            coat: "#222226",
+            inner: "#4a1a2a",
+            turtleneck: true,
+            necklace: true,
+            glasses: true,
+            skin: "#c99272",
+            hair: "#111014",
+            long: true,
+            wavy: true,
+            hairLen: 10,
+            pants: "#1d1b22",
+          });
+          // rose tote on the back shoulder, like in the game
+          const hip = f - 15 * s,
+            sh2 = hip - 13 * s;
+          ctx.strokeStyle = "#ec5a86";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x - 3 * s, sh2);
+          ctx.lineTo(x - 6 * s, hip - 3 * s);
+          ctx.stroke();
+          ctx.fillStyle = "#c2185b";
+          rr(x - 6 * s - 3.2 * s, hip - 4 * s, 6.4 * s, 7.4 * s, 1.5 * s);
+          ctx.fill();
+          ctx.restore();
+        }
+        drawSubwayEntrance(true);
+        const dk =
+          t < I.fadeIn
+            ? 1 - t / I.fadeIn
+            : t > I.dark[0]
+              ? Math.min(1, (t - I.dark[0]) / (I.dark[1] - I.dark[0]))
+              : 0;
+        if (dk > 0) {
+          ctx.fillStyle = `rgba(10,6,10,${dk})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+        if (window.__demo) return;
+        ctx.fillStyle = "rgba(40,30,40,.6)";
+        ctx.font = "500 11px JetBrains Mono, monospace";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(
+          matchMedia("(pointer: coarse)").matches
+            ? "tap to skip"
+            : "press any key to skip",
+          W - 12,
+          H - 8,
+        );
+      }
       /* ---------- update ---------- */
       function loop(t) {
         const dt = Math.min(0.05, (t - last) / 1000);
         last = t;
         update(dt);
+        followCam(Math.min(1, dt * 6));
         draw();
+        if (fadeT > 0) {
+          fadeT = Math.max(0, fadeT - dt);
+          ctx.fillStyle = `rgba(10,6,10,${fadeT / 0.5})`;
+          ctx.fillRect(0, 0, VW, H);
+        }
         if (phase !== "ready") requestAnimationFrame(loop);
         else looping = false;
       }
@@ -2076,6 +3108,7 @@
       }
       function update(dt) {
         if (phase === "guide") return;
+        if (phase === "intro") return updateIntro(dt);
         toastT = Math.max(0, toastT - dt);
         if (rushT >= 0) rushT += dt;
         if (station != null && !OUTDOOR.includes(station) && phase !== "ride") {
@@ -2117,11 +3150,16 @@
         if (!aboard && P) {
           const acc = 900,
             max = 170;
-          if (keys.left) {
+          // last stop: after a moment, you walk off toward the exit on your own
+          if (phase === "final") finalT += dt;
+          const autoExit =
+            phase === "final" && finalT > 0.8 && P.x < W - PW - 30;
+          if (keys.left && !autoExit) {
             P.vx = Math.max(-max, P.vx - acc * dt);
             P.face = -1;
-          } else if (keys.right) {
-            P.vx = Math.min(max, P.vx + acc * dt);
+          } else if (keys.right || autoExit) {
+            const m = max;
+            P.vx = Math.min(m, P.vx + acc * dt);
             P.face = 1;
           } else P.vx *= Math.pow(0.0005, dt);
           if (keys.jump && P.on) {
@@ -2150,18 +3188,55 @@
           if (P.on && GEO && onEscalator(cx))
             P.x = Math.min(W - PW - 4, P.x + ESC_SPEED * dt);
           for (const b of benches) {
-            // you can only stand on the empty end of the bench, not on someone's lap
-            const bw = b.sit ? b.w - 40 : b.w;
+            // you can only stand on the empty end of the bench, never on someone's lap
+            const bw = b.sit ? b.free : b.w;
+            // standing on the bench, you stop where the rider sits (jump to get past)
+            if (
+              b.sit &&
+              wasOn &&
+              P.vy >= 0 &&
+              Math.abs(P.y + PH - b.y) < 6 &&
+              P.x + PW / 2 > b.x + bw - 1 &&
+              P.x + PW / 2 - P.vx * dt <= b.x + bw
+            ) {
+              P.x = b.x + bw - 1 - PW / 2;
+              P.vx = Math.min(0, P.vx);
+            }
+            const mid = P.x + PW / 2;
             if (
               P.vy >= 0 &&
-              P.x + PW > b.x &&
-              P.x < b.x + bw &&
+              mid > b.x &&
+              mid < b.x + bw &&
               P.y + PH >= b.y &&
               P.y + PH - P.vy * dt <= b.y + 2
             ) {
               P.y = b.y - PH;
               P.vy = 0;
               P.on = true;
+            }
+            // the trash can is solid: walk into it and you stop, jump to get over it (no standing on top)
+            const t = trashRect(b);
+            if (
+              P.x + PW > t.x &&
+              P.x < t.x + t.w &&
+              P.y + PH > FLOOR - t.h + 1
+            ) {
+              const px = P.x - P.vx * dt;
+              P.x =
+                px + PW <= t.x + 2
+                  ? t.x - PW
+                  : px >= t.x + t.w - 2
+                    ? t.x + t.w
+                    : mid < t.x + t.w / 2
+                      ? t.x - PW
+                      : t.x + t.w;
+              P.vx = 0;
+              // walking to the exit on your own: hop over the trash can
+              if (autoExit && P.on) {
+                P.vy = -360;
+                P.on = false;
+                P.vx = 120;
+              }
             }
           }
           for (const s of signs) {
@@ -3633,7 +4708,9 @@
       // passengers with flat-illustration proportions: small head, neck, shoulders, arms, longer legs
       function drawPerson(p) {
         if (p.gone) return;
-        const s = p.player ? p.s : p.s * (p.foot != null ? 1 : 1.12),
+        const s = p.player
+            ? p.s
+            : p.s * (p.foot != null ? 1 : 1.12) * (p.s >= 0.9 ? PSCALE : 1),
           foot =
             p.foot != null
               ? p.foot
@@ -3953,7 +5030,7 @@
           type: "stand",
           x: cx,
           foot,
-          s: 1.12,
+          s: 1.12 * PSCALE,
           face: P.face > 0 ? 1 : -1,
           walk: P.on && Math.abs(P.vx) > 20,
           coat: "#222226",
@@ -4526,8 +5603,28 @@
         }
       }
       function draw() {
+        // the street opening and the ride between stops are drawn to the screen, not the long platform
+        if (phase === "intro" || phase === "ride") {
+          const w0 = W;
+          W = VW;
+          try {
+            ctx.clearRect(0, 0, W, H);
+            phase === "intro" ? drawIntro() : drawRide();
+          } finally {
+            W = w0;
+          }
+          return;
+        }
+        ctx.save();
+        ctx.translate(-camX, 0);
+        try {
+          drawStation();
+        } finally {
+          ctx.restore();
+        }
+      }
+      function drawStation() {
         ctx.clearRect(0, 0, W, H);
-        if (phase === "ride") return drawRide();
         const outdoor = OUTDOOR.includes(station);
         if (outdoor) drawSky(0, true, station === LAST ? "sunset" : "golden");
         else drawUnderground();
@@ -4568,7 +5665,8 @@
                 (tr.length ? 4 : 0) +
                 tr.length * bstep +
                 (logo ? lw + 10 : 0);
-            const sx = W / 2 - sw / 2,
+            // hangs in the middle of your screen as you walk, like the repeated signs along a real platform
+            const sx = camX + VW / 2 - sw / 2,
               sy = outdoor ? 48 : ceilH() + 3;
             ctx.strokeStyle = "#555";
             ctx.lineWidth = 1;
@@ -4643,7 +5741,7 @@
           // (wall poster replaced by the freestanding digital screen on the platform)
           // MTA-style sign (desktop only; phones see the line map)
           if (!narrow) {
-            const sx = 18,
+            const sx = camX + 18,
               sy = py;
             ctx.fillStyle = "#111";
             rr(sx, sy, 92, 34, 4);
@@ -4726,12 +5824,12 @@
         }
         // trash can by the bench
         for (const b of benches || []) {
-          const tx = b.x - 24;
+          const t = trashRect(b);
           ctx.fillStyle = "#2f4a3c";
-          rr(tx, FLOOR - 24, 16, 24, 3);
+          rr(t.x, FLOOR - t.h, t.w, t.h, 3);
           ctx.fill();
           ctx.fillStyle = "#3e6150";
-          ctx.fillRect(tx - 1, FLOOR - 25, 18, 3);
+          ctx.fillRect(t.x - 1, FLOOR - t.h - 1, t.w + 2, 3);
         }
         // bench
         for (const b of benches || []) {
@@ -4875,13 +5973,14 @@
           ctx.globalAlpha = Math.min(1, toastT * 2);
           ctx.font = "600 12px JetBrains Mono, monospace";
           const tw = ctx.measureText(toast).width + 28;
+          const tx = camX + VW / 2;
           ctx.fillStyle = "rgba(13,7,10,.9)";
-          rr(W / 2 - tw / 2, H - 28, tw, 22, 6);
+          rr(tx - tw / 2, H - 28, tw, 22, 6);
           ctx.fill();
           ctx.fillStyle = "#f4e6ec";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(toast, W / 2, H - 17);
+          ctx.fillText(toast, tx, H - 17);
           ctx.globalAlpha = 1;
         }
       }
@@ -4893,6 +5992,8 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         const tw = ctx.measureText(text).width + 18;
+        // keep the whole bubble on screen (the tail still points at whoever is talking)
+        bx = Math.max(camX + tw / 2 + 4, Math.min(camX + VW - tw / 2 - 4, bx));
         ctx.fillStyle = "#fff";
         rr(bx - tw / 2, by - 12, tw, 24, 12);
         ctx.fill();
@@ -4916,14 +6017,23 @@
         if (ws.length === 2) {
           const a = fadeIn(greetT, 0, 2.3),
             mid = (ws[0].x + ws[1].x) / 2;
-          if (a) bubble("Hi Sanila!", mid, FLOOR - 66, [ws[0].x, ws[1].x], a);
+          // above the taller coworker's head, not over their faces
+          if (a)
+            bubble(
+              "Hi Sanila!",
+              mid,
+              FLOOR - 37.2 * 1.12 * PSCALE * Math.max(ws[0].s, ws[1].s) - 24,
+              [ws[0].x, ws[1].x],
+              a,
+            );
         }
         const b = fadeIn(greetT, 2.4, 5.2);
+        // your answer sits just above your head, clear of your face
         if (b && !aboard)
           bubble(
             "Hi, good to see you guys!",
             P.x + PW / 2,
-            P.y - 22,
+            P.y + PH - 37.2 * 1.12 * PSCALE - 24,
             [P.x + PW / 2],
             b,
           );
@@ -5006,6 +6116,10 @@
       };
       addEventListener("keydown", (e) => {
         if (e.key === "Enter" && phase === "ready") return start();
+        if (phase === "intro" && e.key !== "m" && e.key !== "M") {
+          e.preventDefault();
+          return endIntro();
+        }
         if (e.key === "m" || e.key === "M") return setSound(!soundOn);
         if (e.key === "Escape" && guideFrom !== null) return closeGuide();
         const k = keyMap[e.key];
@@ -5113,6 +6227,7 @@
       }, 200);
 
       $("go").onclick = start;
+      cv.addEventListener("pointerdown", () => endIntro());
       addEventListener("resize", fit);
       fit();
       // preview the first station behind the start screen
