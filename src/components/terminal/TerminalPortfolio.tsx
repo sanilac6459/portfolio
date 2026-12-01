@@ -1,0 +1,755 @@
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from "react";
+import { useLocation } from "react-router-dom";
+import "./terminal.css";
+import {
+  ABOUT,
+  CONTACT,
+  FILES,
+  GAME_FILE,
+  GAME_URL,
+  HOBBIES,
+  ICONS,
+  JOBS,
+  MOOD,
+  MOODS,
+  PROJECTS,
+  QUOTE,
+  ROLES,
+  SKILLS,
+  type Mood,
+  type SectionId,
+} from "./data";
+
+const SECTIONS = FILES.map((f) => f.id);
+const COMMANDS = [...SECTIONS, "ride", "all", "help", "clear", "ls"];
+const ROSE = "/images/rose-terminal.png";
+const FONTS_URL =
+  "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,600;1,8..60,500&display=swap";
+const avatarSrc = (m: Mood) => `/avatars-garden/avatar-${m}.webp`;
+const TRY_CMDS = [
+  "help",
+  "ls",
+  "cat about.md",
+  "cat projects/",
+  `./${GAME_FILE}`,
+  "clear",
+];
+
+// Old links like /projects or /#projects land on the right section
+const LINK_TO_SECTION: Record<string, SectionId> = {
+  home: "whoami",
+  about: "about",
+  experience: "experience",
+  skills: "skills",
+  projects: "projects",
+  contact: "contact",
+};
+
+const HOBBY_ICONS: Record<(typeof HOBBIES)[number], ReactNode> = {
+  "cafes & food spots": (
+    <>
+      <path d="M6 2v2M10 2v2M14 2v2" />
+      <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h12a3.5 3.5 0 1 1 0 7h-1" />
+    </>
+  ),
+  travel: (
+    <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+  ),
+  "roller skating": (
+    <>
+      <path d="M6 3h5v7l5.5 1.6A3.5 3.5 0 0 1 19 15v1H6z" />
+      <path d="M6 13h13M9 6h2" />
+      <circle cx="8.5" cy="19.5" r="1.8" />
+      <circle cx="16.5" cy="19.5" r="1.8" />
+    </>
+  ),
+  badminton: (
+    <>
+      <path d="M9 14 6 4l3.2 1.6L12 3l2.8 2.6L18 4l-3 10" />
+      <path d="M9.5 9.5h5M12 3v11" />
+      <path d="M8.5 14h7v1a3.5 3.5 0 0 1-7 0z" />
+    </>
+  ),
+  hiking: (
+    <>
+      <path d="m3 20 6.5-11 4 6.5L16 12l5 8z" />
+      <path d="m7.6 12.2 1.9 1.3 1.9-1.4" />
+    </>
+  ),
+  "rock climbing": (
+    <>
+      <rect x="4" y="2.5" width="16" height="19" rx="3" />
+      <circle cx="9" cy="7" r="1.3" />
+      <circle cx="15" cy="9.5" r="1.3" />
+      <circle cx="10" cy="13.5" r="1.3" />
+      <circle cx="15.5" cy="17" r="1.3" />
+    </>
+  ),
+};
+
+const Prompt = ({ children }: { children: ReactNode }) => (
+  <div className="cmdline">
+    <span className="p">
+      <span>guest@sanila</span> <span className="h">~/portfolio</span>{" "}
+      <span className="a">
+        <img className="pr" src={ROSE} alt="" />
+      </span>
+    </span>{" "}
+    {children}
+  </div>
+);
+
+// Tech tags with a small logo, used on project cards
+const IconStack = ({ tech }: { tech: string[] }) => (
+  <div className="stack istack">
+    {tech.map((t) => (
+      <span key={t}>
+        {ICONS[t] && <img src={ICONS[t]} alt="" loading="lazy" />}
+        {t}
+      </span>
+    ))}
+  </div>
+);
+
+const Stack = ({ tech }: { tech: string[] }) =>
+  tech.length ? (
+    <div className="stack">
+      {tech.map((t) => (
+        <span key={t}>{t}</span>
+      ))}
+    </div>
+  ) : null;
+
+const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
+
+// Loops through ROLES, typing and backspacing each one
+function useTypedRole() {
+  const [text, setText] = useState("");
+  useEffect(() => {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let r = 0,
+      i = 0,
+      del = false,
+      t = 0;
+    const tick = () => {
+      const word = ROLES[r];
+      if (still) {
+        setText(word);
+        r = (r + 1) % ROLES.length;
+        t = window.setTimeout(tick, 2500);
+        return;
+      }
+      if (!del) {
+        i++;
+        setText(word.slice(0, i));
+        if (i === word.length) {
+          del = true;
+          t = window.setTimeout(tick, 1700);
+          return;
+        }
+        t = window.setTimeout(tick, 70);
+        return;
+      }
+      i--;
+      setText(word.slice(0, i));
+      if (i === 0) {
+        del = false;
+        r = (r + 1) % ROLES.length;
+        t = window.setTimeout(tick, 300);
+        return;
+      }
+      t = window.setTimeout(tick, 35);
+    };
+    tick();
+    return () => window.clearTimeout(t);
+  }, []);
+  return text;
+}
+
+type Extra = { id: number; cmd: string };
+
+const TerminalPortfolio = () => {
+  const location = useLocation();
+  const [face, setFace] = useState<Mood>("smile");
+  const [active, setActive] = useState<SectionId | "ride">("whoami");
+  const [gameOpen, setGameOpen] = useState(false);
+  const [gameLoaded, setGameLoaded] = useState(false);
+  const [extras, setExtras] = useState<Extra[]>([]);
+  const [input, setInput] = useState("");
+  const typed = useTypedRole();
+
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const extrasRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const secRefs = useRef<Partial<Record<SectionId, HTMLElement | null>>>({});
+  const lastSec = useRef<SectionId>("whoami");
+  const lockUntil = useRef(0);
+  const history = useRef<string[]>([]);
+  const histIdx = useRef(0);
+  const nextId = useRef(1);
+
+  const go = useCallback((id: SectionId) => {
+    setActive(id);
+    lastSec.current = id;
+    setFace(MOOD[id]);
+    lockUntil.current = Date.now() + 900;
+    if (id === "whoami") bodyRef.current?.scrollTo({ top: 0 });
+    else secRefs.current[id]?.scrollIntoView({ block: "start" });
+  }, []);
+
+  const openGame = useCallback(() => {
+    setGameLoaded(true);
+    setGameOpen(true);
+    setActive("ride");
+    window.setTimeout(() => frameRef.current?.focus(), 60);
+  }, []);
+
+  const closeGame = useCallback(() => {
+    setGameOpen(false);
+    setActive(lastSec.current);
+  }, []);
+
+  const run = (raw: string) => {
+    let c = raw.trim().toLowerCase();
+    if (!c) return;
+    const m = c.match(/^(cat|open|cd|\.\/)\s*(.+)$/);
+    if (m) {
+      const want = m[2].replace(/\/$/, "");
+      if (want === GAME_FILE) c = "ride";
+      const f = FILES.find(
+        (f) => f.file.toLowerCase().replace(/\/$/, "") === want,
+      );
+      if (f) c = f.id;
+    }
+    history.current.push(c);
+    histIdx.current = history.current.length;
+
+    if (c === "all") return go("whoami");
+    if (c === "clear") {
+      setExtras([]);
+      return go("whoami");
+    }
+    if ((SECTIONS as string[]).includes(c)) return go(c as SectionId);
+
+    setExtras((x) => [...x, { id: nextId.current++, cmd: c }]);
+    if (MOOD[c]) setFace(MOOD[c]);
+    if (c === "ride") openGame();
+    requestAnimationFrame(() =>
+      extrasRef.current?.lastElementChild?.scrollIntoView({ block: "start" }),
+    );
+  };
+
+  // "try:" buttons type the command into the box, then run it
+  const typeTimer = useRef(0);
+  const typeAndRun = (cmd: string) => {
+    window.clearInterval(typeTimer.current);
+    let i = 0;
+    setInput("");
+    typeTimer.current = window.setInterval(() => {
+      i++;
+      setInput(cmd.slice(0, i));
+      if (i >= cmd.length) {
+        window.clearInterval(typeTimer.current);
+        window.setTimeout(() => {
+          run(cmd);
+          setInput("");
+        }, 180);
+      }
+    }, 28);
+  };
+  useEffect(() => () => window.clearInterval(typeTimer.current), []);
+
+  // Highlight the section you're reading and change the avatar to match
+  const onScroll = () => {
+    const body = bodyRef.current;
+    if (!body || Date.now() < lockUntil.current) return;
+    let cur: SectionId = "whoami";
+    const atBottom =
+      body.scrollTop + body.clientHeight >= body.scrollHeight - 4;
+    if (atBottom) cur = "contact";
+    else {
+      for (const id of SECTIONS) {
+        const el = secRefs.current[id];
+        if (el && el.offsetTop - body.offsetTop <= body.scrollTop + 90)
+          cur = id;
+      }
+    }
+    if (!gameOpen) setActive(cur);
+    if (cur !== lastSec.current) {
+      lastSec.current = cur;
+      setFace(MOOD[cur]);
+    }
+  };
+
+  // Esc closes the game; the game can also ask to close itself
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && gameOpen) closeGame();
+    };
+    const onMsg = (e: MessageEvent) => {
+      if (e.data === "close-game") closeGame();
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("message", onMsg);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("message", onMsg);
+    };
+  }, [gameOpen, closeGame]);
+
+  // Load the fonts once, and preload every avatar so mood changes don't flicker
+  useEffect(() => {
+    if (!document.getElementById("tf-fonts")) {
+      const link = document.createElement("link");
+      link.id = "tf-fonts";
+      link.rel = "stylesheet";
+      link.href = FONTS_URL;
+      document.head.appendChild(link);
+    }
+    MOODS.forEach((m) => {
+      const img = new Image();
+      img.src = avatarSrc(m);
+    });
+  }, []);
+
+  // Support old links: /projects, /#experience, etc.
+  useEffect(() => {
+    const key = (
+      location.hash.slice(1) || location.pathname.slice(1)
+    ).toLowerCase();
+    const id = LINK_TO_SECTION[key];
+    if (id) window.setTimeout(() => go(id), 50);
+  }, [location.pathname, location.hash, go]);
+
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    const h = history.current;
+    if (e.key === "Enter") {
+      run(input);
+      setInput("");
+    } else if (e.key === "ArrowUp" && h.length) {
+      e.preventDefault();
+      histIdx.current = Math.max(0, histIdx.current - 1);
+      setInput(h[histIdx.current]);
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      histIdx.current = Math.min(h.length, histIdx.current + 1);
+      setInput(h[histIdx.current] ?? "");
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      const match = COMMANDS.filter((x) =>
+        x.startsWith(input.trim().toLowerCase()),
+      );
+      if (match.length === 1) setInput(match[0]);
+    }
+  };
+
+  const cycleFace = () =>
+    setFace((f) => MOODS[(MOODS.indexOf(f) + 1) % MOODS.length]);
+
+  const section = (id: SectionId, content: ReactNode) => {
+    const file = FILES.find((f) => f.id === id)!.file;
+    const label = id === "whoami" ? "whoami" : `cat ${file}`;
+    return (
+      <section
+        className="sec"
+        id={`sec-${id}`}
+        ref={(el) => {
+          secRefs.current[id] = el;
+        }}
+      >
+        {id === "experience" ? (
+          <div className="exhead">
+            <Prompt>{label}</Prompt>
+            <button
+              className="scenic"
+              type="button"
+              onClick={() => run("ride")}
+            >
+              Prefer the scenic route? <span className="sb">S</span>{" "}
+              <u>Take the S train →</u>
+            </button>
+          </div>
+        ) : (
+          <Prompt>{label}</Prompt>
+        )}
+        {id === "whoami" ? (
+          content
+        ) : (
+          <div className="filebox">
+            <div className="out">{content}</div>
+          </div>
+        )}
+      </section>
+    );
+  };
+
+  const renderExtra = (cmd: string): ReactNode => {
+    switch (cmd) {
+      case "ride":
+        return (
+          <div className="out">
+            <p>
+              <b className="hl">Launching Ride the S Line…</b> a little game I
+              built about my journey.
+            </p>
+            <p>
+              <button type="button" className="linkbtn" onClick={openGame}>
+                open it again ↗
+              </button>
+            </p>
+          </div>
+        );
+      case "ls":
+        return (
+          <div className="out ls">
+            {FILES.map((f) => (
+              <span
+                key={f.id}
+                className={f.file.endsWith("/") ? "dir" : undefined}
+              >
+                {f.file}
+              </span>
+            ))}
+            <span className="exe">{GAME_FILE}</span>
+          </div>
+        );
+      case "help":
+        return (
+          <div className="out kv">
+            {[
+              ["ls", "list my files"],
+              ["cat <file>", "open a file, e.g. cat about.md"],
+              ["whoami", "who I am, the home screen"],
+              ["about", "my story and goals"],
+              ["experience", "where I've worked"],
+              ["skills", "what I work with"],
+              ["projects", "what I've built"],
+              ["contact", "email, LinkedIn, GitHub"],
+              ["ride", "ride the S line game"],
+              ["clear", "clear the screen"],
+            ].map(([c, d]) => (
+              <Fragment key={c}>
+                <span className="hl">{c}</span>
+                <span>{d}</span>
+              </Fragment>
+            ))}
+          </div>
+        );
+      default:
+        return (
+          <p>
+            <span className="err">command not found: {cmd}</span> · type{" "}
+            <span className="hl">help</span>
+          </p>
+        );
+    }
+  };
+
+  return (
+    <div className="tf">
+      <div className="win">
+        <div className="bar">
+          <span className="dot" style={{ background: "#ff5f57" }} />
+          <span className="dot" style={{ background: "#febc2e" }} />
+          <span className="dot" style={{ background: "#28c840" }} />
+          <span className="t">~/portfolio — zsh</span>
+        </div>
+
+        <div className="main">
+          <aside className="side">
+            <button
+              className="av"
+              type="button"
+              title="click me ♡"
+              aria-label="Sanila's avatar, click to change her expression"
+              onClick={cycleFace}
+            >
+              <img src={avatarSrc(face)} alt="" />
+            </button>
+            <div className="me">
+              <b>Sanila Chowdhury</b>
+              <i>{QUOTE}</i>
+            </div>
+            <button
+              className={`f ride${active === "ride" ? " on" : ""}`}
+              type="button"
+              onClick={() => run("ride")}
+            >
+              <em>▶</em>
+              <span>
+                <b>Play my game</b>
+                <small>{GAME_FILE}</small>
+              </span>
+            </button>
+            <nav className="tree" aria-label="Sections">
+              {FILES.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={`f${active === f.id ? " on" : ""}`}
+                  onClick={() => go(f.id)}
+                >
+                  <em>{f.icon}</em>
+                  <span>
+                    <b>{f.label}</b>
+                    <small>{f.file}</small>
+                  </span>
+                </button>
+              ))}
+            </nav>
+          </aside>
+
+          <div className="body" ref={bodyRef} onScroll={onScroll}>
+            {section(
+              "whoami",
+              <div className="hero">
+                <h1 className="name">Hi, I'm Sanila ♡</h1>
+                <p className="typed">
+                  &gt; I'm a <span className="role">{typed}</span>
+                  <span className="caret" />
+                </p>
+                <p className="tag">
+                  <b>Building with purpose</b> through full-stack apps and data
+                  that drives real decisions.
+                </p>
+                <p className="roles">
+                  SWE Intern <span>@ Trance4mation Games</span> · Data Analyst
+                  Intern <span>@ MTA</span> · CS <span>@ Hunter College</span>
+                </p>
+                <p className="open">
+                  <span className="live" />
+                  Open to new grad SWE and data analyst roles
+                </p>
+                <div className="inrow">
+                  <span className="p">
+                    <span>guest@sanila</span>{" "}
+                    <span className="h">~/portfolio</span>{" "}
+                    <span className="a">
+                      <img className="pr" src={ROSE} alt="" />
+                    </span>
+                  </span>
+                  <input
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={onKeyDown}
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder="type a command…"
+                    aria-label="Type a command"
+                  />
+                </div>
+                <div className="try">
+                  <span>try:</span>
+                  {TRY_CMDS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      className="trybtn"
+                      onClick={() => typeAndRun(c)}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+                <div className="extras" ref={extrasRef}>
+                  {extras.map((x) => (
+                    <div key={x.id}>
+                      <Prompt>
+                        {x.cmd === "ride" ? `./${GAME_FILE}` : x.cmd}
+                      </Prompt>
+                      {renderExtra(x.cmd)}
+                    </div>
+                  ))}
+                </div>
+              </div>,
+            )}
+
+            {section(
+              "about",
+              <>
+                {ABOUT.map((p) => (
+                  <p key={p.slice(0, 20)}>{p}</p>
+                ))}
+                <p className="roles" style={{ marginBottom: 8 }}>
+                  When I'm not coding:
+                </p>
+                <div className="hob">
+                  {HOBBIES.map((h) => (
+                    <span key={h}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        {HOBBY_ICONS[h]}
+                      </svg>
+                      {h}
+                    </span>
+                  ))}
+                </div>
+              </>,
+            )}
+
+            {section(
+              "experience",
+              <>
+                {JOBS.map((j) => (
+                  <div className="job" key={j.role + j.company}>
+                    <img
+                      className={`rose${j.current ? " cur" : ""}`}
+                      src={ROSE}
+                      alt=""
+                    />
+                    <div>
+                      <span className="r">{j.role}</span>
+                      {j.current && <span className="now">NOW</span>}
+                    </div>
+                    <div className="c">{j.company}</div>
+                    <div className="d">{j.dates} · New York, NY</div>
+                    <ul>
+                      {j.bullets.map((b) => (
+                        <li key={b.slice(0, 30)}>{b}</li>
+                      ))}
+                    </ul>
+                    <Stack tech={j.tech} />
+                  </div>
+                ))}
+              </>,
+            )}
+
+            {section(
+              "skills",
+              <div className="skg">
+                {SKILLS.map(([group, list]) => (
+                  <div className="skrow" key={group}>
+                    <div className="skh">
+                      <span className="pn">"</span>
+                      {group}
+                      <span className="pn">"</span>{" "}
+                      <span className="cnt">{list.length}</span>
+                    </div>
+                    <div className="skl">
+                      {list.map((name) => (
+                        <span className="skc" key={name}>
+                          {ICONS[name] && (
+                            <i>
+                              <img src={ICONS[name]} alt="" loading="lazy" />
+                            </i>
+                          )}
+                          {name}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>,
+            )}
+
+            {section(
+              "projects",
+              <>
+                <div className="proj">
+                  {PROJECTS.map((p, i) => (
+                    <div className="card" key={p.name}>
+                      <div className="shot">
+                        <img
+                          src={p.image}
+                          alt={`${p.name} screenshot`}
+                          loading="lazy"
+                          onError={(e) => {
+                            (
+                              e.currentTarget.parentElement as HTMLElement
+                            ).style.display = "none";
+                          }}
+                        />
+                      </div>
+                      <div className="d">
+                        project {String(i + 1).padStart(2, "0")}
+                      </div>
+                      <h3>{p.name}</h3>
+                      <p className="tl">{p.tagline}</p>
+                      <p>{p.blurb}</p>
+                      <IconStack tech={p.tech} />
+                      <div className="links">
+                        {p.live && (
+                          <a href={p.live} {...ext}>
+                            live preview ↗
+                          </a>
+                        )}
+                        <a href={p.github} {...ext}>
+                          github ↗
+                        </a>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="roles" style={{ marginTop: 14 }}>
+                  more on{" "}
+                  <a href={CONTACT.github} {...ext}>
+                    github.com/sanilac6459 ↗
+                  </a>
+                </p>
+              </>,
+            )}
+
+            {section(
+              "contact",
+              <>
+                <p>
+                  I'm always open to new opportunities, collaborations, or a
+                  friendly chat about tech.
+                </p>
+                <div className="kv">
+                  <span>email</span>
+                  <span>
+                    <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
+                  </span>
+                  <span>linkedin</span>
+                  <span>
+                    <a href={CONTACT.linkedin} {...ext}>
+                      linkedin.com/in/sanilachowdhury ↗
+                    </a>
+                  </span>
+                  <span>github</span>
+                  <span>
+                    <a href={CONTACT.github} {...ext}>
+                      github.com/sanilac6459 ↗
+                    </a>
+                  </span>
+                </div>
+              </>,
+            )}
+          </div>
+        </div>
+
+        <div
+          className={`game${gameOpen ? " on" : ""}`}
+          role="dialog"
+          aria-label="Ride the S Line game"
+          aria-hidden={!gameOpen}
+        >
+          <div className="gbar">
+            <span>./{GAME_FILE}</span>
+            <button type="button" onClick={closeGame}>
+              ✕ close (esc)
+            </button>
+          </div>
+          {gameLoaded && (
+            <iframe
+              ref={frameRef}
+              src={`${GAME_URL}?theme=garden`}
+              title="Ride the S Line"
+              allow="autoplay"
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default TerminalPortfolio;

@@ -1,6 +1,14 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script>
+      if (window.self !== window.top) {
+        document.documentElement.classList.add("embed");
+        addEventListener("keydown", function (e) {
+          if (e.key === "Escape") parent.postMessage("close-game", "*");
+        });
+      }
+    </script>
     <meta charset="utf-8" />
     <meta
       name="viewport"
@@ -40,6 +48,21 @@
       body {
         margin: 0;
         min-height: 100%;
+      }
+      /* Opened inside the terminal portfolio: drop this window frame, the terminal already has one */
+      html.embed body {
+        padding: 0;
+        align-items: flex-start;
+        background: var(--panel);
+      }
+      html.embed .win {
+        max-width: none;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      html.embed .bar {
+        display: none;
       }
       body {
         background: var(--bg);
@@ -582,6 +605,83 @@
         width: 14px;
         height: 21px;
         vertical-align: -5px;
+      }
+
+      /* Garden theme, to match the terminal portfolio. The station scene keeps its own colors. */
+      :root {
+        --bg: #e9dccb;
+        --panel: #f7f0e6;
+        --bar: #ece0d0;
+        --fg: #2a1712;
+        --ink: #3d241c;
+        --dim: #7d6256;
+        --faint: #b8a594;
+        --path: #a8173f;
+        --arrow: #cc2454;
+        --rose: #a8173f;
+        --rose-btn: #a8173f;
+        --green: #3f6a3f;
+        --yellow: #a8173f;
+        --line: rgba(140, 74, 56, 0.2);
+        --line-strong: rgba(140, 74, 56, 0.36);
+        --glow: rgba(168, 23, 63, 0.25);
+      }
+      html body {
+        background-image: radial-gradient(
+          900px 600px at 85% -10%,
+          rgba(233, 179, 193, 0.55),
+          transparent 60%
+        );
+      }
+      .bar {
+        border-bottom-color: rgba(58, 26, 18, 0.06);
+      }
+      .bar .back:hover,
+      .skip:hover {
+        color: var(--rose);
+      }
+      .pill,
+      .snd,
+      .skip {
+        background: rgba(58, 26, 18, 0.04);
+      }
+      .snd[aria-pressed="true"] {
+        color: #fff;
+        background: var(--rose-btn);
+        border-color: var(--rose-btn);
+      }
+      .line-map .seg {
+        background: rgba(140, 74, 56, 0.2);
+      }
+      .line-map .st.here .dot {
+        background: #fff;
+      }
+      .win {
+        box-shadow: 0 40px 90px -40px var(--glow);
+      }
+      .overlay {
+        background: rgba(247, 240, 230, 0.92);
+      }
+      .conductor {
+        background: linear-gradient(
+          135deg,
+          rgba(168, 23, 63, 0.07),
+          rgba(255, 255, 255, 0.45)
+        );
+      }
+      .board {
+        background: #fbf7f1;
+        border-color: var(--line-strong);
+      }
+      .pad button {
+        background: rgba(140, 74, 56, 0.06);
+      }
+      .pad button:active,
+      .pad button.on {
+        background: rgba(168, 23, 63, 0.16);
+      }
+      .pad .jump {
+        color: #fff;
       }
     </style>
   </head>
