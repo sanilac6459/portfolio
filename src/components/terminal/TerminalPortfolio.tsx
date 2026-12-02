@@ -511,7 +511,7 @@ const TerminalPortfolio = () => {
             {section(
               "whoami",
               <div className="hero">
-                <h1 className="name">Hi, I'm Sanila ♡</h1>
+                <h1 className="name">Hi, I'm Sanila!</h1>
                 <p className="typed">
                   &gt; I'm a <span className="role">{typed}</span>
                   <span className="caret" />
@@ -677,7 +677,7 @@ const TerminalPortfolio = () => {
                       <div className="links">
                         {p.live && (
                           <a href={p.live} {...ext}>
-                            live preview ↗
+                            preview ↗
                           </a>
                         )}
                         <a href={p.github} {...ext}>

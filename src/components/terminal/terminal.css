@@ -664,6 +664,67 @@
   font-size: 13.5px;
 }
 
+/* Projects on laptops and up: one wide card per project, screenshot side alternates */
+@media (min-width: 900px) {
+  .tf .proj {
+    grid-template-columns: 1fr;
+  }
+  .tf .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    column-gap: 24px;
+    align-content: center;
+    padding: 18px 22px 18px 0;
+  }
+  .tf .card .shot {
+    grid-column: 1;
+    grid-row: 1 / span 7;
+    margin: -18px 0;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    border-bottom: 0;
+    border-right: 0;
+  }
+  .tf .card .shot {
+    background: transparent;
+    padding: 14px 0 14px 14px;
+  }
+  .tf .card .shot img {
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  .tf .card:nth-child(even) .shot {
+    padding: 14px 14px 14px 0;
+  }
+  .tf .card > :not(.shot) {
+    grid-column: 2;
+  }
+  .tf .card h3 {
+    font-size: 21px;
+  }
+  .tf .card .tl {
+    font-size: 15.5px;
+  }
+  .tf .card p {
+    font-size: 15px;
+  }
+  .tf .card:nth-child(even) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    padding: 18px 0 18px 22px;
+  }
+  .tf .card:nth-child(even) .shot {
+    grid-column: 2;
+    border-right: 0;
+    border-left: 0;
+  }
+  .tf .card:nth-child(even) > :not(.shot) {
+    grid-column: 1;
+  }
+}
+
 /* Contact + help */
 .tf .kv {
   display: grid;
@@ -814,42 +875,61 @@
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(0, 1fr);
   }
+  /* Phone menu: avatar + game on top, all 6 sections visible below (no sideways swiping) */
   .tf .side {
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
     align-items: center;
-    gap: 10px;
+    gap: 8px 10px;
     padding: 10px;
-    overflow-x: auto;
-    overflow-y: hidden;
+    overflow: visible;
     border-right: 0;
     border-bottom: 1px solid var(--line);
   }
   .tf .av {
-    width: 52px;
-    flex: none;
-  }
-  .tf .inrow .p > span:not(.a) {
-    display: none;
+    width: 44px;
+    grid-column: 1;
+    grid-row: 1;
   }
   .tf .me,
   .tf .f small {
     display: none;
   }
   .tf .f.ride {
-    width: auto;
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
     margin: 0;
-    flex: none;
+    justify-content: center;
+    padding: 8px;
   }
   .tf .tree {
-    flex-direction: row;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 4px;
-    flex: none;
   }
-  .tf .f {
-    flex: none;
+  .tf .tree .f {
+    flex-direction: column;
+    gap: 3px;
+    padding: 7px 2px;
+    text-align: center;
+  }
+  .tf .tree .f em {
+    width: auto;
+    font-size: 14px;
+    line-height: 1;
+  }
+  .tf .tree .f span {
+    align-items: center;
+  }
+  .tf .tree .f b {
+    font-size: 10.5px;
+    letter-spacing: -0.02em;
     white-space: nowrap;
-    font-size: 12.5px;
-    padding: 6px 8px;
+  }
+  .tf .inrow .p > span:not(.a) {
+    display: none;
   }
   .tf .filebox {
     padding: 14px;
