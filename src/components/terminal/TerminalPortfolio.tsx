@@ -178,7 +178,7 @@ type Extra = { id: number; cmd: string };
 
 const TerminalPortfolio = () => {
   const location = useLocation();
-  const [face, setFace] = useState<Mood>("smile");
+  const [face, setFace] = useState<Mood>("wave");
   const [active, setActive] = useState<SectionId | "ride">("whoami");
   const [gameOpen, setGameOpen] = useState(false);
   const [gameLoaded, setGameLoaded] = useState(false);
@@ -212,10 +212,19 @@ const TerminalPortfolio = () => {
     window.setTimeout(() => frameRef.current?.focus(), 60);
   }, []);
 
+  // When the game closes, she cheers for a moment, then goes back to the section's avatar
+  const backTimer = useRef(0);
   const closeGame = useCallback(() => {
     setGameOpen(false);
     setActive(lastSec.current);
+    setFace("excited");
+    window.clearTimeout(backTimer.current);
+    backTimer.current = window.setTimeout(
+      () => setFace(MOOD[lastSec.current]),
+      2200,
+    );
   }, []);
+  useEffect(() => () => window.clearTimeout(backTimer.current), []);
 
   const run = (raw: string) => {
     let c = raw.trim().toLowerCase();
@@ -238,6 +247,10 @@ const TerminalPortfolio = () => {
       return go("whoami");
     }
     if ((SECTIONS as string[]).includes(c)) return go(c as SectionId);
+    if (c === "ride") {
+      setFace(MOOD.ride);
+      return openGame();
+    } // open in place, no scrolling
 
     setExtras((x) => [...x, { id: nextId.current++, cmd: c }]);
     if (MOOD[c]) setFace(MOOD[c]);
@@ -677,7 +690,7 @@ const TerminalPortfolio = () => {
                       <div className="links">
                         {p.live && (
                           <a href={p.live} {...ext}>
-                            preview ↗
+                            live preview ↗
                           </a>
                         )}
                         <a href={p.github} {...ext}>

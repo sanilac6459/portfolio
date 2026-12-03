@@ -64,6 +64,27 @@
       html.embed .bar {
         display: none;
       }
+      @media (min-width: 701px) {
+        html.embed,
+        html.embed body {
+          height: 100%;
+          overflow: hidden;
+        }
+      }
+      html.embed .top {
+        padding-top: 12px;
+        padding-bottom: 8px;
+      }
+      html.embed .conductor {
+        margin-top: 8px;
+      }
+      html.embed .board {
+        margin-top: 8px;
+        margin-bottom: 8px;
+      }
+      html.embed .keys {
+        padding-bottom: 8px;
+      }
       body {
         background: var(--bg);
         background-image:
@@ -794,7 +815,7 @@
       <div class="stage">
         <canvas id="c" aria-label="Subway platform game"></canvas>
         <div class="overlay" id="ov">
-          <h2>ride the <em>S line</em> ♡</h2>
+          <h2>ride the <em>S line</em></h2>
           <p class="big">
             every station on the S line is a chapter of my story.
           </p>
@@ -1166,6 +1187,23 @@
         cv.width = Math.round(cssW * dpr);
         cv.height = Math.round(H * ZOOM * dpr);
         ctx.setTransform(dpr * ZOOM, 0, 0, dpr * ZOOM, 0, 0);
+        // inside the portfolio: shrink the scene so the whole game fits with no scrolling
+        if (
+          document.documentElement.classList.contains("embed") &&
+          innerWidth > 700
+        ) {
+          const win = document.querySelector(".win");
+          const extra = Math.ceil(
+            win.getBoundingClientRect().height - innerHeight,
+          );
+          if (extra > 0) {
+            H = Math.max(220, H - extra);
+            FLOOR = H - 34;
+            cv.style.height = H * ZOOM + "px";
+            cv.height = Math.round(H * ZOOM * dpr);
+            ctx.setTransform(dpr * ZOOM, 0, 0, dpr * ZOOM, 0, 0);
+          }
+        }
         if (station != null) layout(station, true);
         followCam(1);
         draw();

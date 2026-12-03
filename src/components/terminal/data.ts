@@ -10,6 +10,13 @@ export type SectionId =
   | "contact";
 
 export type Mood =
+  | "wave"
+  | "excited"
+  | "glance"
+  | "coffee"
+  | "typing"
+  | "thumbsup"
+  | "idea"
   | "smile"
   | "wink"
   | "love"
@@ -20,29 +27,34 @@ export type Mood =
   | "annoyed"
   | "dizzy";
 
+// Order used when someone clicks the avatar
 export const MOODS: Mood[] = [
+  "wave",
+  "excited",
+  "glance",
+  "coffee",
+  "typing",
+  "thumbsup",
+  "idea",
   "smile",
   "wink",
   "love",
+  "laugh",
   "surprised",
   "thinking",
-  "laugh",
-  "unimpressed",
-  "annoyed",
-  "dizzy",
 ];
 
 // Avatar expression for each section (and a few commands)
 export const MOOD: Record<string, Mood> = {
-  whoami: "smile",
-  about: "surprised",
-  experience: "thinking",
-  skills: "laugh",
-  projects: "wink",
+  whoami: "wave",
+  about: "wink",
+  experience: "typing",
+  skills: "surprised",
+  projects: "idea",
   contact: "love",
-  ride: "laugh",
-  help: "thinking",
-  ls: "wink",
+  ride: "excited",
+  help: "smile",
+  ls: "smile",
 };
 
 // Sidebar menu: id, file name, icon, label
@@ -373,7 +385,10 @@ export const SKILLS: [string, string[]][] = [
     "databases & backend",
     ["Supabase", "PostgreSQL", "MySQL", "Firebase", "ChromaDB"],
   ],
-  ["data", ["Power BI", "Power Query", "Power Automate"]],
+  [
+    "data",
+    ["Power BI", "DAX", "Power Query", "Power Automate", "Pandas", "NumPy"],
+  ],
 ];
 
 export const CONTACT = {
