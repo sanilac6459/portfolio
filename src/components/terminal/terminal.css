@@ -244,6 +244,58 @@
   color: var(--mint);
 }
 
+/* Game preview picture on the sidebar "Play my game" button */
+.tf .f.ride {
+  flex: none;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  padding: 0 10px 9px;
+  overflow: hidden;
+  row-gap: 8px;
+}
+.tf .rpic {
+  position: relative;
+  display: block;
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(var(--mint-rgb), 0.25);
+}
+.tf .rpic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 36% 60%;
+  transition: transform 0.4s ease;
+}
+.tf .f.ride:hover .rpic img {
+  transform: scale(1.05);
+}
+.tf .rpic i {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(63, 106, 63, 0.92);
+  display: grid;
+  place-items: center;
+}
+.tf .rpic i svg {
+  width: 13px;
+  height: 13px;
+  fill: #fff;
+  margin-left: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tf .rpic img {
+    transition: none;
+  }
+}
+
 /* Main scrolling area */
 .tf .body {
   flex: 1;
@@ -759,6 +811,45 @@
   text-decoration: underline;
 }
 
+/* "ask me" buttons, under the command box */
+.tf .ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  max-width: 760px;
+}
+.tf .ask > span {
+  font-size: 13px;
+  color: var(--dim);
+}
+.tf .askbtn {
+  font:
+    14px/1.2 Inter,
+    system-ui,
+    sans-serif;
+  color: var(--path);
+  background: var(--win);
+  cursor: pointer;
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  padding: 7px 14px;
+}
+.tf .askbtn:hover {
+  border-color: var(--rose);
+  background: rgba(var(--rose-rgb), 0.08);
+}
+.tf .askbtn.play {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: #fff;
+  font-weight: 600;
+}
+.tf .askbtn.play:hover {
+  filter: brightness(1.08);
+}
+
 /* Command input, right under the hero */
 .tf .inrow {
   display: flex;
@@ -902,6 +993,10 @@
     margin: 0;
     justify-content: center;
     padding: 8px;
+    flex-wrap: nowrap;
+  }
+  .tf .rpic {
+    display: none;
   }
   .tf .tree {
     grid-column: 1 / -1;
@@ -951,5 +1046,90 @@
   }
   .tf .body {
     scroll-behavior: auto;
+  }
+}
+
+/* Popup for inappropriate input: covers the whole portfolio */
+.tf .kick {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(42, 23, 18, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: kick-in 0.2s ease;
+}
+.tf .kwin {
+  width: min(520px, 100%);
+  background: var(--win);
+  border: 1px solid var(--line2);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.6);
+  font:
+    14.5px/1.7 "JetBrains Mono",
+    ui-monospace,
+    monospace;
+  color: var(--fg);
+}
+.tf .kbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  background: var(--bar);
+}
+.tf .kbar i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+.tf .kbar i + i {
+  background: #d9cbbd;
+}
+.tf .kbar span {
+  flex: 1;
+  text-align: center;
+  color: var(--dim);
+  font-size: 12.5px;
+  margin-right: 46px;
+}
+.tf .kbody {
+  padding: 18px 22px 22px;
+}
+.tf .kbody p {
+  margin: 0 0 8px;
+}
+.tf .kp {
+  color: var(--dim);
+}
+.tf .kp .g {
+  color: var(--mint);
+}
+.tf .kp .r {
+  color: var(--path);
+}
+.tf .kx {
+  color: #c0392b;
+  font-weight: 700;
+}
+.tf .kdim {
+  color: var(--dim);
+}
+@keyframes kick-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tf .kick {
+    animation: none;
   }
 }

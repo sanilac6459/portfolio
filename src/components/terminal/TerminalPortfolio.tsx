@@ -8,6 +8,11 @@ import {
   type ReactNode,
 } from "react";
 import { useLocation } from "react-router-dom";
+import {
+  RegExpMatcher,
+  englishDataset,
+  englishRecommendedTransformers,
+} from "obscenity";
 import "./terminal.css";
 import {
   ABOUT,
@@ -34,14 +39,33 @@ const ROSE = "/images/rose-terminal.png";
 const FONTS_URL =
   "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,600;1,8..60,500&display=swap";
 const avatarSrc = (m: Mood) => `/avatars-garden/avatar-${m}.webp`;
-const TRY_CMDS = [
-  "help",
-  "ls",
-  "cat about.md",
-  "cat projects/",
-  `./${GAME_FILE}`,
-  "clear",
+// "ask me" buttons for visitors who don't want to type commands
+const ASK: [string, SectionId | "ride"][] = [
+  ["what have you built?", "projects"],
+  ["where have you worked?", "experience"],
 ];
+
+// Typed questions ("what have you built?") go to the matching section
+const QUESTION: [RegExp, SectionId | "ride"][] = [
+  [/game|play|ride|train/, "ride"],
+  [/built|build|project|made/, "projects"],
+  [/skill|stack|tech|language|tool|work with/, "skills"],
+  [/\bwork|job|experience|intern|company|employ/, "experience"],
+  [/reach|contact|email|hire|linkedin|github|resume/, "contact"],
+  [
+    /who|about|yourself|story|\bold\b|\bage\b|born|where.*from|grow up|where.*live/,
+    "about",
+  ],
+];
+
+// Inappropriate input closes the session (see the "kick" popup below)
+const BAD_WORDS = new RegExpMatcher({
+  ...englishDataset.build(),
+  ...englishRecommendedTransformers,
+});
+const BAD_PHRASES = /\bkys\b|kill (your)?self|\bnudes?\b|send pics/;
+const isInappropriate = (text: string) =>
+  BAD_WORDS.hasMatch(text) || BAD_PHRASES.test(text.toLowerCase());
 
 // Old links like /projects or /#projects land on the right section
 const LINK_TO_SECTION: Record<string, SectionId> = {
@@ -119,15 +143,6 @@ const IconStack = ({ tech }: { tech: string[] }) => (
   </div>
 );
 
-const Stack = ({ tech }: { tech: string[] }) =>
-  tech.length ? (
-    <div className="stack">
-      {tech.map((t) => (
-        <span key={t}>{t}</span>
-      ))}
-    </div>
-  ) : null;
-
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 // Loops through ROLES, typing and backspacing each one
@@ -181,6 +196,28 @@ const TerminalPortfolio = () => {
   const [face, setFace] = useState<Mood>("wave");
   const [active, setActive] = useState<SectionId | "ride">("whoami");
   const [gameOpen, setGameOpen] = useState(false);
+
+  // Popup for inappropriate input: counts down 3, 2, 1, then the session is closed
+  const [kick, setKick] = useState<number | null>(null);
+  useEffect(() => {
+    if (kick === null) return;
+    if (kick === 0) {
+      // Browsers only let a page close tabs it opened itself, so if closing is blocked,
+      // leave the portfolio for a blank page instead (replace = the back button can't return)
+      window.close();
+      window.location.replace("about:blank");
+      return;
+    }
+    const t = window.setTimeout(() => setKick(kick - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [kick]);
+  useEffect(() => {
+    if (kick === null) return;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [kick]);
   const [gameLoaded, setGameLoaded] = useState(false);
   const [extras, setExtras] = useState<Extra[]>([]);
   const [input, setInput] = useState("");
@@ -217,18 +254,19 @@ const TerminalPortfolio = () => {
   const closeGame = useCallback(() => {
     setGameOpen(false);
     setActive(lastSec.current);
-    setFace("excited");
+    setFace("wave"); // waves hello when they come back from the game
     window.clearTimeout(backTimer.current);
-    backTimer.current = window.setTimeout(
-      () => setFace(MOOD[lastSec.current]),
-      2200,
-    );
   }, []);
   useEffect(() => () => window.clearTimeout(backTimer.current), []);
 
   const run = (raw: string) => {
     let c = raw.trim().toLowerCase();
     if (!c) return;
+    if (isInappropriate(c)) {
+      setFace("unimpressed");
+      setKick(3);
+      return;
+    }
     const m = c.match(/^(cat|open|cd|\.\/)\s*(.+)$/);
     if (m) {
       const want = m[2].replace(/\/$/, "");
@@ -251,6 +289,16 @@ const TerminalPortfolio = () => {
       setFace(MOOD.ride);
       return openGame();
     } // open in place, no scrolling
+    if (c !== "help" && c !== "ls") {
+      const q = QUESTION.find(([re]) => re.test(c));
+      if (q) {
+        if (q[1] === "ride") {
+          setFace(MOOD.ride);
+          return openGame();
+        }
+        return go(q[1]);
+      }
+    }
 
     setExtras((x) => [...x, { id: nextId.current++, cmd: c }]);
     if (MOOD[c]) setFace(MOOD[c]);
@@ -259,26 +307,6 @@ const TerminalPortfolio = () => {
       extrasRef.current?.lastElementChild?.scrollIntoView({ block: "start" }),
     );
   };
-
-  // "try:" buttons type the command into the box, then run it
-  const typeTimer = useRef(0);
-  const typeAndRun = (cmd: string) => {
-    window.clearInterval(typeTimer.current);
-    let i = 0;
-    setInput("");
-    typeTimer.current = window.setInterval(() => {
-      i++;
-      setInput(cmd.slice(0, i));
-      if (i >= cmd.length) {
-        window.clearInterval(typeTimer.current);
-        window.setTimeout(() => {
-          run(cmd);
-          setInput("");
-        }, 180);
-      }
-    }, 28);
-  };
-  useEffect(() => () => window.clearInterval(typeTimer.current), []);
 
   // Highlight the section you're reading and change the avatar to match
   const onScroll = () => {
@@ -457,6 +485,13 @@ const TerminalPortfolio = () => {
           </div>
         );
       default:
+        if (/\s|\?/.test(cmd))
+          return (
+            <p>
+              Good question! I don't have an answer for that here. Try one of
+              the buttons above, or <span className="hl">contact</span> me.
+            </p>
+          );
         return (
           <p>
             <span className="err">command not found: {cmd}</span> · type{" "}
@@ -495,11 +530,27 @@ const TerminalPortfolio = () => {
               className={`f ride${active === "ride" ? " on" : ""}`}
               type="button"
               onClick={() => run("ride")}
+              onMouseEnter={() => {
+                if (!gameOpen) setFace("excited");
+              }}
+              onMouseLeave={() => {
+                if (!gameOpen) setFace(MOOD[lastSec.current]);
+              }}
             >
+              <span className="rpic">
+                <img
+                  src="/images/ride-preview.webp"
+                  alt="Ride the S Line game: the HSTAT SEP subway platform"
+                />
+                <i>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 4v16l13-8z" />
+                  </svg>
+                </i>
+              </span>
               <em>▶</em>
               <span>
                 <b>Play my game</b>
-                <small>{GAME_FILE}</small>
               </span>
             </button>
             <nav className="tree" aria-label="Sections">
@@ -513,7 +564,6 @@ const TerminalPortfolio = () => {
                   <em>{f.icon}</em>
                   <span>
                     <b>{f.label}</b>
-                    <small>{f.file}</small>
                   </span>
                 </button>
               ))}
@@ -555,20 +605,20 @@ const TerminalPortfolio = () => {
                     onKeyDown={onKeyDown}
                     autoComplete="off"
                     spellCheck={false}
-                    placeholder="type a command…"
+                    placeholder="ask a question or type help"
                     aria-label="Type a command"
                   />
                 </div>
-                <div className="try">
-                  <span>try:</span>
-                  {TRY_CMDS.map((c) => (
+                <div className="ask">
+                  <span>ask me something:</span>
+                  {ASK.map(([q, id]) => (
                     <button
-                      key={c}
+                      key={id}
                       type="button"
-                      className="trybtn"
-                      onClick={() => typeAndRun(c)}
+                      className={`askbtn${id === "ride" ? " play" : ""}`}
+                      onClick={() => (id === "ride" ? run("ride") : go(id))}
                     >
-                      {c}
+                      {q}
                     </button>
                   ))}
                 </div>
@@ -628,7 +678,6 @@ const TerminalPortfolio = () => {
                         <li key={b.slice(0, 30)}>{b}</li>
                       ))}
                     </ul>
-                    <Stack tech={j.tech} />
                   </div>
                 ))}
               </>,
@@ -761,6 +810,38 @@ const TerminalPortfolio = () => {
           )}
         </div>
       </div>
+
+      {kick !== null && (
+        <div
+          className="kick"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="kick-title"
+        >
+          <div className="kwin">
+            <div className="kbar">
+              <i />
+              <i />
+              <i />
+              <span>~/portfolio — session</span>
+            </div>
+            <div className="kbody">
+              <p className="kp">
+                <span className="g">guest@sanila</span>{" "}
+                <span className="r">~/portfolio</span> [message hidden]
+              </p>
+              <p className="kx" id="kick-title">
+                ✕ process terminated: inappropriate input
+              </p>
+              <p>
+                This portfolio is a respectful space, so your session has been
+                closed.
+              </p>
+              <p className="kdim">closing in {kick}…</p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

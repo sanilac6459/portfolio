@@ -910,30 +910,75 @@
             cx="32"
             cy="32"
             r="31"
-            fill="#21121b"
-            stroke="rgba(255,143,171,.3)"
+            fill="#f3e2d6"
+            stroke="rgba(168,23,63,.35)"
           />
-          <path d="M14 60c2-11 9-16 18-16s16 5 18 16" fill="#2b3a55" />
-          <path d="M27 44l5 7 5-7" fill="#f4e6ec" />
-          <circle cx="32" cy="31" r="11" fill="#c98f73" />
+          <clipPath id="condclip"><circle cx="32" cy="32" r="31" /></clipPath>
+          <g clip-path="url(#condclip)">
+            <path d="M10 66c1-12 10-18 22-18s21 6 22 18z" fill="#2f3f5e" />
+            <path d="M25 48l7 9 7-9z" fill="#fbf6f1" />
+            <path d="M30 49h4l-1 9h-2z" fill="#a8173f" />
+            <path
+              d="M22 48l6 10M42 48l-6 10"
+              stroke="#24314a"
+              stroke-width="1.6"
+            />
+            <circle cx="27" cy="55" r=".9" fill="#e8c27a" />
+            <circle cx="37" cy="55" r=".9" fill="#e8c27a" />
+          </g>
+          <rect x="28.5" y="41" width="7" height="8" rx="2" fill="#d9a184" />
+          <ellipse cx="32" cy="33" rx="11.5" ry="12" fill="#e3ad90" />
+          <ellipse cx="20.6" cy="34" rx="2" ry="2.6" fill="#d9a184" />
+          <ellipse cx="43.4" cy="34" rx="2" ry="2.6" fill="#d9a184" />
           <path
-            d="M26 35c2 2 10 2 12 0"
-            stroke="#5a3324"
-            stroke-width="2"
+            d="M26.5 32.5q1.5-1.6 3 0M34.5 32.5q1.5-1.6 3 0"
+            stroke="#3a2118"
+            stroke-width="1.5"
             fill="none"
             stroke-linecap="round"
           />
-          <circle cx="28" cy="30" r="1.4" fill="#1c1014" />
-          <circle cx="36" cy="30" r="1.4" fill="#1c1014" />
-          <path d="M18 23c0-7 6-11 14-11s14 4 14 11z" fill="#2b3a55" />
-          <rect x="16" y="22" width="32" height="4" rx="2" fill="#1b2638" />
-          <rect x="18" y="19" width="28" height="3" fill="#c2185b" />
-          <circle cx="32" cy="15.5" r="3.6" fill="#c2185b" />
+          <ellipse
+            cx="26"
+            cy="37"
+            rx="2"
+            ry="1.2"
+            fill="#e8858f"
+            opacity=".55"
+          />
+          <ellipse
+            cx="38"
+            cy="37"
+            rx="2"
+            ry="1.2"
+            fill="#e8858f"
+            opacity=".55"
+          />
+          <path
+            d="M28.5 38.5q3.5 3 7 0"
+            stroke="#7a2a24"
+            stroke-width="1.5"
+            fill="none"
+            stroke-linecap="round"
+          />
+          <path d="M19 26c0-8 6-12.5 13-12.5S45 18 45 26z" fill="#2f3f5e" />
+          <path
+            d="M17 26h30q1 0 .5 1.5Q46 30 32 30T16.5 27.5Q16 26 17 26z"
+            fill="#1d2840"
+          />
+          <rect x="19.5" y="22.5" width="25" height="3" fill="#a8173f" />
+          <circle
+            cx="32"
+            cy="19.5"
+            r="4"
+            fill="#a8173f"
+            stroke="#fbf6f1"
+            stroke-width=".8"
+          />
           <text
             x="32"
-            y="17.4"
+            y="21.6"
             text-anchor="middle"
-            font-size="5"
+            font-size="5.6"
             font-weight="700"
             fill="#fff"
             font-family="Arial"
@@ -1359,9 +1404,97 @@
           return a.duration - CUE_FROM_END[i];
         return CUE[i];
       }
-      // MTA stop: two coworkers say hi when you walk past
-      const MTA_STOP = 6;
-      let greetT = -1;
+      // Friends at some stops: they say hi when you walk up, then you answer.
+      // Edit the looks here (skin, hair, coat, long hair) to match each person.
+      const FRIENDS = {
+        0: {
+          hi: "Hi Sanila!",
+          reply: "Hi Rajab!",
+          people: [
+            // navy hijab, black leather jacket
+            {
+              name: "Rajab",
+              skin: "#c48a64",
+              hijab: "#2b3566",
+              earring: "#e0b64a",
+              coat: "#1e1d22",
+              pants: "#1e1d22",
+              s: 0.96,
+            },
+          ],
+        },
+        6: {
+          hi: "Hi Sanila!",
+          reply: "Hi Abu! Hi Quinn!",
+          people: [
+            // black hair swept up on top, black glasses, beard, navy suit, white shirt, blue tie
+            {
+              name: "Abu",
+              skin: "#d9a988",
+              hair: "#16100e",
+              long: false,
+              quiff: true,
+              beard: true,
+              glasses: true,
+              coat: "#2c3e63",
+              inner: "#eef2f7",
+              tie: "#3d5a9e",
+              pants: "#2c3e63",
+              s: 1.04,
+            },
+            // buzzed, thinning grey-brown hair, dark grey polo, black pants
+            {
+              name: "Quinn",
+              skin: "#d9a582",
+              hair: "rgba(110,95,85,.75)",
+              long: false,
+              buzz: true,
+              coat: "#3a4048",
+              pants: "#1c1c20",
+              s: 1.07,
+            },
+          ],
+        },
+        7: {
+          hi: "Hi Sanila!",
+          reply: "Hi Ishra! Hi Farmiha!",
+          people: [
+            // dark hair in a bun, glasses, beige coat
+            {
+              name: "Ishra",
+              skin: "#b98563",
+              hair: "#2a1a14",
+              long: false,
+              bun: true,
+              glasses: true,
+              coat: "#cbbfb3",
+              pants: "#2e2a2e",
+              s: 0.94,
+            },
+            // black hijab and abaya, thin silver glasses
+            {
+              name: "Farmiha",
+              skin: "#dcae8f",
+              hijab: "#141216",
+              glasses: true,
+              glassesColor: "#b8bcc4",
+              coat: "#1c1a1e",
+              pants: "#1c1a1e",
+              s: 0.95,
+            },
+          ],
+        },
+      };
+      // last stop: Rajab, Ishra and Farmiha wait by the exit, then you all leave together
+      // they call you over first, you walk up to them, then you all head out and disappear up the stairs
+      const CREW = {
+        hi: "Over here, Sanila!",
+        meet: "Hey guys, let's go!",
+        people: [FRIENDS[0].people[0], ...FRIENDS[7].people],
+      };
+      let greetT = -1,
+        metT = -1,
+        exited = false;
       // a train on the far track, going the other way (right to left): pulls in, lets the far platform board, then leaves
       const FAR_IDLE = {
         state: "off",
@@ -1797,42 +1930,48 @@
           doors = [];
         for (let k = 0; k < nd; k++)
           doors.push(GEO.trainX + (GEO.trainLen * (k + 0.5)) / nd);
-        if (i === LAST)
-          // everyone gets off at the last stop and heads for the stairs
+        if (i === LAST) {
+          // everyone gets off at the last stop and heads for the stairs; your friends wait at the bottom of them
+          const gap = GEO.narrow ? 16 : 22,
+            base = GEO.x0 - 14 - gap * (CREW.people.length - 1);
           return [
             { type: "leave", x: doors[nd - 1] - 6, face: 1, ...look() },
             { type: "leave", x: doors[0] + 10, face: 1, ...look() },
+            ...CREW.people.map((f, k) => ({
+              type: "crew",
+              x: base + gap * k,
+              face: -1,
+              ...look(),
+              ...f,
+            })),
           ];
+        }
         const b = benches[0],
           out = [{ type: "sit", x: b.x + b.w - 30, face: -1, ...look() }];
-        if (i === MTA_STOP) {
-          // two MTA coworkers in safety vests, just past the ramp, facing you
-          const wx = (GEO.front ? GEO.front.w : 40) + (GEO.narrow ? 26 : 44);
-          out.push(
-            {
-              type: "worker",
-              x: wx,
+        if (FRIENDS[i]) {
+          // friends stand a few steps in, facing you (at the MTA, just past the ramp, in safety vests)
+          // far enough from where you start that you walk up to them yourself with the arrow keys
+          const startX =
+            (GEO.left ? Math.max(6, GEO.left.x1 / 2 - PW / 2) : 40) + PW / 2;
+          const F = FRIENDS[i],
+            wx = Math.max(
+              startX + (GEO.narrow ? 60 : 100),
+              GEO.front
+                ? GEO.front.w + (GEO.narrow ? 40 : 60)
+                : Math.max(
+                    GEO.narrow ? 124 : 190,
+                    GEO.left ? GEO.left.x0 + 70 : 0,
+                  ),
+            );
+          F.people.forEach((f, k) =>
+            out.push({
+              type: "friend",
+              x: wx + k * (GEO.narrow ? 18 : 22),
               face: -1,
-              vest: true,
+              vest: !!F.vest,
               ...look(),
-              coat: "#2b3a55",
-              skin: "#8d5a3b",
-              hair: "#1c1014",
-              long: false,
-              s: 1.02,
-            },
-            {
-              type: "worker",
-              x: wx + (GEO.narrow ? 18 : 22),
-              face: -1,
-              vest: true,
-              ...look(),
-              coat: "#2b3a55",
-              skin: "#e0b89a",
-              hair: "#4a2a1a",
-              long: true,
-              s: 0.98,
-            },
+              ...f,
+            }),
           );
         } else if (!GEO.narrow)
           out.push({
@@ -2056,6 +2195,8 @@
         waitNarr = 0;
         rushT = -1;
         greetT = -1;
+        metT = -1;
+        exited = false;
         farTrain = { ...FAR_IDLE };
         trafficT = 2;
         elev = { open: 0, state: "idle", t: 4, mode: 0 };
@@ -2170,9 +2311,9 @@
         {
           const allRoses = roses === LAST;
           ov.innerHTML = `
-      <h2>end of the <em>line</em> ♡</h2>
+      <h2>end of the <em>line</em></h2>
       <p class="big">you rode my whole journey · ${ICON_ROSE} ${roses}/${LAST} roses · ${ICON_CARD} ${cards} spare MetroCard${cards === 1 ? "" : "s"}</p>
-      <p>${allRoses ? '<span style="color:var(--rose)">all 8 roses found, you’re a true New Yorker ♡</span>' : "the next stop could be your team."}</p>
+      <p>${allRoses ? '<span style="color:var(--rose)">all 8 roses found, you’re a true New Yorker!</span>' : "the next stop could be your team."}</p>
       <div class="row-btns"><a class="btn" href="${EMAIL}">say hi <span style="opacity:.6">→</span></a><a class="btn ghost" href="${LINKEDIN}" target="_blank" rel="noopener">LinkedIn ↗</a><button class="btn ghost" id="again">ride again</button></div>`;
           ov.classList.remove("hidden");
           $("again").onclick = start;
@@ -3236,6 +3377,19 @@
               p.face = Math.sign(dx);
               p.walk = true;
             }
+          } else if (
+            p.type === "crew" &&
+            phase === "final" &&
+            metT >= 1.8 &&
+            P
+          ) {
+            // after saying hi, your friends head up the stairs with you
+            p.together = true;
+            p.face = 1;
+            const v = Math.max(120, P.vx);
+            p.x += v * dt;
+            p.walk = true;
+            if (p.x > W - 6) p.gone = true;
           } else if (p.type === "leave" && phase === "final") {
             p.x += 70 * dt;
             p.face = 1;
@@ -3252,12 +3406,22 @@
         if (station != null && !OUTDOOR.includes(station) && phase !== "ride") {
           updateFar(dt);
         }
-        if (station === MTA_STOP && P && !aboard && phase !== "ride") {
-          const ws = (people || []).filter((p) => p.type === "worker");
-          if (
+        if (
+          (FRIENDS[station] || station === LAST) &&
+          P &&
+          !aboard &&
+          phase !== "ride"
+        ) {
+          const ws = (people || []).filter(
+            (p) => p.type === "friend" || p.type === "crew",
+          );
+          // they only say hi once you're right next to them (at the last stop you're walked over to them)
+          if (station === LAST) {
+            if (greetT < 0 && phase === "final" && finalT > 0.5) greetT = 0;
+          } else if (
             greetT < 0 &&
             ws.length &&
-            Math.abs(P.x + PW / 2 - ws[0].x) < 90
+            Math.abs(P.x + PW / 2 - ws[0].x) < 34
           ) {
             greetT = 0;
             sfx.card();
@@ -3265,7 +3429,7 @@
           if (greetT >= 0) greetT += dt;
           for (const w of ws) {
             w.wave = greetT >= 0 && greetT < 2.4;
-            if (P) w.face = Math.sign(P.x + PW / 2 - w.x) || -1;
+            if (!w.together) w.face = Math.sign(P.x + PW / 2 - w.x) || -1;
           }
         }
         updateTraffic(dt);
@@ -3290,17 +3454,41 @@
             max = 170;
           // last stop: after a moment, you walk off toward the exit on your own
           if (phase === "final") finalT += dt;
+          // ...but first you stop at your friends, say hi, then you all walk out together
+          const crew0 =
+            phase === "final"
+              ? (people || []).find((p) => p.type === "crew")
+              : null;
+          // you reach them, pause a beat, then everyone walks out together
+          if (crew0 && metT < 0 && P.x + PW / 2 > crew0.x - 36) metT = 0;
+          if (metT >= 0) metT += dt;
+          const waitForCrew =
+            crew0 && metT < 1.8 && P.x + PW / 2 > crew0.x - 36;
+          // you start walking once they've called you over
           const autoExit =
-            phase === "final" && finalT > 0.8 && P.x < W - PW - 30;
-          if (keys.left && !autoExit) {
+            phase === "final" &&
+            finalT > 0.8 &&
+            (!crew0 || greetT > 1.8) &&
+            P.x < W - PW - 30 &&
+            !waitForCrew;
+          if (phase === "final" && P.x >= W - PW - 34) exited = true;
+          // stops with friends: when you arrive you walk over to them on your own, say hi, then the arrow keys are yours
+          const fr0 = FRIENDS[station]
+            ? (people || []).find((p) => p.type === "friend")
+            : null;
+          const meetFriends = fr0 && greetT < 5.2 && phase !== "final";
+          const walkToFriends = meetFriends && P.x + PW / 2 < fr0.x - 28;
+          if (meetFriends && !walkToFriends) {
+            P.vx = 0;
+          } else if (keys.left && !autoExit && !walkToFriends) {
             P.vx = Math.max(-max, P.vx - acc * dt);
             P.face = -1;
-          } else if (keys.right || autoExit) {
+          } else if (keys.right || autoExit || walkToFriends) {
             const m = max;
             P.vx = Math.min(m, P.vx + acc * dt);
             P.face = 1;
           } else P.vx *= Math.pow(0.0005, dt);
-          if (keys.jump && P.on) {
+          if (keys.jump && P.on && !meetFriends) {
             P.vy = -360;
             P.on = false;
             sfx.jump();
@@ -3354,7 +3542,9 @@
             }
             // the trash can is solid: walk into it and you stop, jump to get over it (no standing on top)
             const t = trashRect(b);
+            // at the last stop you walk straight to the exit, in front of the trash can
             if (
+              phase !== "final" &&
               P.x + PW > t.x &&
               P.x < t.x + t.w &&
               P.y + PH > FLOOR - t.h + 1
@@ -3370,7 +3560,7 @@
                       : t.x + t.w;
               P.vx = 0;
               // walking to the exit on your own: hop over the trash can
-              if (autoExit && P.on) {
+              if ((autoExit || walkToFriends) && P.on) {
                 P.vy = -360;
                 P.on = false;
                 P.vx = 120;
@@ -4852,7 +5042,7 @@
           foot =
             p.foot != null
               ? p.foot
-              : ["leave", "rush", "up", "down"].includes(p.type)
+              : ["leave", "rush", "up", "down", "crew"].includes(p.type)
                 ? groundAt(p.x)
                 : FLOOR;
         const pants =
@@ -4945,7 +5135,7 @@
         const headR = 3.6 * s,
           hy = sh - 2 * s - headR;
         // long hair falls behind the shoulders
-        if (p.long) {
+        if (p.long && !p.hijab) {
           const len = p.hairLen || 6;
           ctx.fillStyle = p.hair;
           rr(
@@ -5034,6 +5224,15 @@
             hip - sh - 2 * s,
           );
         }
+        if (p.tie) {
+          ctx.fillStyle = p.tie;
+          ctx.fillRect(
+            cx + p.face * 1.6 * s - 0.5 * s,
+            sh - 0.3 * s,
+            1 * s,
+            6 * s,
+          );
+        }
         // neck and head
         ctx.fillStyle = p.inner && p.turtleneck ? p.inner : p.skin;
         ctx.fillRect(cx - 1.1 * s, sh - 2.4 * s, 2.2 * s, 2.6 * s);
@@ -5043,37 +5242,193 @@
           ctx.arc(cx + p.face * 1.2 * s, sh + 0.6 * s, 0.7 * s, 0, 7);
           ctx.fill();
         }
-        ctx.fillStyle = p.skin;
-        ctx.beginPath();
-        ctx.ellipse(cx, hy, headR * 0.92, headR, 0, 0, 7);
-        ctx.fill();
-        ctx.fillStyle = p.hair;
-        ctx.beginPath();
-        ctx.ellipse(
-          cx - p.face * 0.5 * s,
-          hy - headR * (p.player ? 0.5 : 0.35),
-          headR,
-          headR * (p.player ? 0.6 : 0.75),
-          0,
-          Math.PI,
-          0,
-        );
-        ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(
-          cx - p.face * (p.player ? 3 : 2.2) * s,
-          hy,
-          headR * (p.player ? 0.42 : 0.55),
-          headR * 0.8,
-          0,
-          0,
-          7,
-        );
-        ctx.fill();
+        if (p.hijab) {
+          // hijab: wraps the head and drapes over the shoulders, the face shows through
+          ctx.fillStyle = p.hijab;
+          ctx.beginPath();
+          ctx.ellipse(cx, hy - 0.2 * s, headR * 1.12, headR * 1.15, 0, 0, 7);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(cx - headR * 1.1, hy);
+          ctx.lineTo(cx - 5 * s, sh + 3 * s);
+          ctx.lineTo(cx + 5 * s, sh + 3 * s);
+          ctx.lineTo(cx + headR * 1.1, hy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = p.skin;
+          ctx.beginPath();
+          ctx.ellipse(
+            cx + p.face * 0.7 * s,
+            hy + 0.3 * s,
+            headR * 0.6,
+            headR * 0.74,
+            0,
+            0,
+            7,
+          );
+          ctx.fill();
+          if (p.earring) {
+            // small gold drop earring at the edge of the hijab, by the ear
+            const ex = cx + p.face * 0.7 * s - p.face * headR * 0.72,
+              ey = hy + headR * 0.42;
+            ctx.strokeStyle = p.earring;
+            ctx.lineWidth = 0.45 * s;
+            ctx.beginPath();
+            ctx.moveTo(ex, ey);
+            ctx.lineTo(ex, ey + 1.6 * s);
+            ctx.stroke();
+            ctx.fillStyle = p.earring;
+            ctx.beginPath();
+            ctx.arc(ex, ey + 2 * s, 0.65 * s, 0, 7);
+            ctx.fill();
+          }
+        } else {
+          ctx.fillStyle = p.skin;
+          ctx.beginPath();
+          ctx.ellipse(cx, hy, headR * 0.92, headR, 0, 0, 7);
+          ctx.fill();
+          if (p.beard) {
+            ctx.strokeStyle = p.hair;
+            ctx.lineWidth = 0.9 * s;
+            ctx.beginPath();
+            ctx.ellipse(
+              cx + p.face * 0.3 * s,
+              hy + headR * 0.1,
+              headR * 0.78,
+              headR * 0.82,
+              0,
+              0.15,
+              Math.PI - 0.15,
+            );
+            ctx.stroke();
+          }
+          ctx.fillStyle = p.hair;
+          if (p.buzz) {
+            // very short buzzed hair, thin on top: a light, see-through cap that stops above the forehead
+            ctx.beginPath();
+            ctx.ellipse(
+              cx - p.face * 0.6 * s,
+              hy - headR * 0.5,
+              headR * 0.85,
+              headR * 0.5,
+              0,
+              Math.PI,
+              0,
+            );
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(
+              cx - p.face * headR * 0.72,
+              hy - headR * 0.15,
+              headR * 0.16,
+              headR * 0.38,
+              0,
+              0,
+              7,
+            );
+            ctx.fill();
+          } else if (p.bald) {
+            // bald: no hair drawn, just a small ear so the head doesn't look blank
+            ctx.fillStyle = "rgba(150,90,70,.35)";
+            ctx.beginPath();
+            ctx.ellipse(
+              cx - p.face * headR * 0.35,
+              hy + headR * 0.1,
+              headR * 0.14,
+              headR * 0.22,
+              0,
+              0,
+              7,
+            );
+            ctx.fill();
+          } else if (p.quiff) {
+            // short sides, hair swept up at the front
+            ctx.beginPath();
+            ctx.ellipse(
+              cx - p.face * 0.3 * s,
+              hy - headR * 0.45,
+              headR * 0.95,
+              headR * 0.6,
+              0,
+              Math.PI,
+              0,
+            );
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(
+              cx + p.face * headR * 0.25,
+              hy - headR * 0.95,
+              headR * 0.62,
+              headR * 0.38,
+              p.face * 0.25,
+              0,
+              7,
+            );
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(
+              cx - p.face * headR * 0.7,
+              hy - headR * 0.1,
+              headR * 0.3,
+              headR * 0.45,
+              0,
+              0,
+              7,
+            );
+            ctx.fill();
+          } else if (p.short) {
+            // short, close-cut hair: just a thin cap on top
+            ctx.beginPath();
+            ctx.ellipse(
+              cx - p.face * 0.3 * s,
+              hy - headR * 0.45,
+              headR * 0.95,
+              headR * 0.55,
+              0,
+              Math.PI,
+              0,
+            );
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.ellipse(
+              cx - p.face * 0.5 * s,
+              hy - headR * (p.player ? 0.5 : 0.35),
+              headR,
+              headR * (p.player ? 0.6 : 0.75),
+              0,
+              Math.PI,
+              0,
+            );
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(
+              cx - p.face * (p.player ? 3 : 2.2) * s,
+              hy,
+              headR * (p.player ? 0.42 : 0.55),
+              headR * 0.8,
+              0,
+              0,
+              7,
+            );
+            ctx.fill();
+          }
+          if (p.bun) {
+            ctx.beginPath();
+            ctx.arc(
+              cx - p.face * 2.2 * s,
+              hy - headR * 1.05,
+              headR * 0.48,
+              0,
+              7,
+            );
+            ctx.fill();
+          }
+        }
         if (p.glasses) {
           const gx = cx + p.face * headR * 0.5,
             gy = hy - headR * 0.1;
-          ctx.strokeStyle = "#111";
+          ctx.strokeStyle = p.glassesColor || "#111";
           ctx.lineWidth = 0.7 * s;
           ctx.strokeRect(gx - 1.3 * s, gy - 0.8 * s, 2.6 * s, 1.7 * s);
           ctx.beginPath();
@@ -5152,7 +5507,7 @@
       }
       // you: long wavy black hair, glasses, black jacket over a maroon turtleneck, gold necklace, rose tote
       function drawPlayer() {
-        if (!P || aboard) return;
+        if (!P || aboard || exited) return;
         const blink = P.bumpT > 0 && Math.floor(P.bumpT * 10) % 2;
         if (blink) return;
         const cx = P.x + PW / 2,
@@ -6150,26 +6505,61 @@
         t < a || t > b ? 0 : Math.min(1, (t - a) * 5, (b - t) * 3);
       // MTA coworkers: "Hi Sanila!", then you answer
       function drawGreeting() {
-        if (station !== MTA_STOP || greetT < 0 || !P) return;
-        const ws = (people || []).filter((p) => p.type === "worker");
-        if (ws.length === 2) {
+        const F = station === LAST ? CREW : FRIENDS[station];
+        if (!F || !P) return;
+        const ws = (people || []).filter(
+          (p) => (p.type === "friend" || p.type === "crew") && !p.gone,
+        );
+        // their names in one tag under their feet, so you know who's who (hidden once they start walking)
+        const still = ws.filter((w) => !w.together);
+        if (still.length) {
+          ctx.save();
+          ctx.font = "700 10px 'Space Grotesk', system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          const label = still.map((w) => w.name).join(" · "),
+            mx = still.reduce((t, w) => t + w.x, 0) / still.length,
+            tw = ctx.measureText(label).width + 12;
+          ctx.fillStyle = "rgba(255,255,255,.9)";
+          rr(mx - tw / 2, FLOOR + 5, tw, 15, 7.5);
+          ctx.fill();
+          ctx.fillStyle = "#1c1014";
+          ctx.fillText(label, mx, FLOOR + 13);
+          ctx.restore();
+        }
+        if (greetT < 0) return;
+        if (ws.length) {
           const a = fadeIn(greetT, 0, 2.3),
-            mid = (ws[0].x + ws[1].x) / 2;
-          // above the taller coworker's head, not over their faces
+            mid = ws.reduce((t, w) => t + w.x, 0) / ws.length;
+          // above the tallest friend's head, not over their faces
           if (a)
             bubble(
-              "Hi Sanila!",
+              F.hi,
               mid,
-              FLOOR - 37.2 * 1.12 * PSCALE * Math.max(ws[0].s, ws[1].s) - 24,
-              [ws[0].x, ws[1].x],
+              FLOOR -
+                37.2 * 1.12 * PSCALE * Math.max(...ws.map((w) => w.s)) -
+                24,
+              ws.map((w) => w.x),
               a,
             );
         }
-        const b = fadeIn(greetT, 2.4, 5.2);
+        // last stop: when you reach your friends you say "Hey guys, let's go!" before you all head out
+        if (station === LAST && metT >= 0 && !exited) {
+          const m = fadeIn(metT, 0, 1.8);
+          if (m)
+            bubble(
+              F.meet,
+              P.x + PW / 2,
+              P.y + PH - 37.2 * 1.12 * PSCALE - 24,
+              [P.x + PW / 2],
+              m,
+            );
+        }
+        const b = F.reply ? fadeIn(greetT, 2.4, 5.2) : 0;
         // your answer sits just above your head, clear of your face
         if (b && !aboard)
           bubble(
-            "Hi, good to see you guys!",
+            F.reply,
             P.x + PW / 2,
             P.y + PH - 37.2 * 1.12 * PSCALE - 24,
             [P.x + PW / 2],

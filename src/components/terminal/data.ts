@@ -87,8 +87,8 @@ export const QUOTE =
   "The best part of every project isn't the finished product. It's who I become in the process. ♡";
 
 export const ABOUT = [
-  "I'm a Computer Science student at CUNY Hunter College and an aspiring full-stack software engineer. My journey began in high school with a four-year software engineering program, where I discovered my passion for turning ideas into products that shape people's lives.",
-  "What drives me is impact and purpose: technology that's accessible, connected, and equitable. I also want to help people from underrepresented groups find their voice in tech.",
+  "I'm a senior at CUNY Hunter College majoring in Computer Science. My journey in tech began in high school through a four-year software engineering program, where learning different technologies and building my own projects made me envision myself as a software engineer. That early curiosity has turned into the career path I want to pursue, because it lets me use my skills and creativity to help people and build things with purpose and impact.",
+  "My experience in tech spans cybersecurity, IT, software engineering, and data analytics, which taught me to see problems from different angles. I care most about building technology that's accessible, connected, and equitable, and I want to support others from underrepresented groups as they find their voice in tech.",
 ];
 
 export const HOBBIES = [
@@ -385,10 +385,7 @@ export const SKILLS: [string, string[]][] = [
     "databases & backend",
     ["Supabase", "PostgreSQL", "MySQL", "Firebase", "ChromaDB"],
   ],
-  [
-    "data",
-    ["Power BI", "DAX", "Power Query", "Power Automate", "Pandas", "NumPy"],
-  ],
+  ["data", ["Power BI", "DAX", "Power Query", "Power Automate"]],
 ];
 
 export const CONTACT = {
