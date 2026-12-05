@@ -193,7 +193,47 @@ type Extra = { id: number; cmd: string };
 
 const TerminalPortfolio = () => {
   const location = useLocation();
-  const [face, setFace] = useState<Mood>("wave");
+  const [face, setFaceRaw] = useState<Mood>("wave");
+  // Only the wave is animated: she waves when the page opens and when you click her.
+  // "play" goes up every time the avatar is set, so the wave starts over each time.
+  const [play, setPlay] = useState(0);
+  const setFace = useCallback((m: Mood | ((f: Mood) => Mood)) => {
+    setFaceRaw(m);
+    setPlay((n) => n + 1);
+  }, []);
+  const avatarBlobs = useRef(new Map<Mood, Blob>());
+  const [avSrc, setAvSrc] = useState(avatarSrc("wave"));
+  useEffect(() => {
+    // A fresh blob: URL makes the browser start the animation from the top instead of showing the finished one
+    let url = "";
+    let dead = false;
+    const show = (b: Blob) => {
+      url = URL.createObjectURL(b);
+      setAvSrc(url);
+    };
+    const cached = avatarBlobs.current.get(face);
+    if (cached) show(cached);
+    else
+      fetch(avatarSrc(face))
+        .then((r) => (r.ok ? r.blob() : Promise.reject()))
+        .then((b) => {
+          avatarBlobs.current.set(face, b);
+          if (!dead) show(b);
+        })
+        .catch(() => {
+          if (!dead) setAvSrc(avatarSrc(face));
+        });
+    return () => {
+      dead = true;
+      if (url) window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    };
+  }, [face, play]);
+  // Wave hello once the loading screen has faded (otherwise the wave plays hidden behind it)
+  useEffect(() => {
+    const hello = () => setFace("wave");
+    window.addEventListener("tf-loaded", hello);
+    return () => window.removeEventListener("tf-loaded", hello);
+  }, [setFace]);
   const [active, setActive] = useState<SectionId | "ride">("whoami");
   const [gameOpen, setGameOpen] = useState(false);
 
@@ -302,6 +342,7 @@ const TerminalPortfolio = () => {
 
     setExtras((x) => [...x, { id: nextId.current++, cmd: c }]);
     if (MOOD[c]) setFace(MOOD[c]);
+    else setFace("dizzy"); // confused "?!" face when a command or question isn't recognized
     if (c === "ride") openGame();
     requestAnimationFrame(() =>
       extrasRef.current?.lastElementChild?.scrollIntoView({ block: "start" }),
@@ -392,8 +433,7 @@ const TerminalPortfolio = () => {
     }
   };
 
-  const cycleFace = () =>
-    setFace((f) => MOODS[(MOODS.indexOf(f) + 1) % MOODS.length]);
+  const cycleFace = () => setFace("wave"); // clicking her plays the wave again
 
   const section = (id: SectionId, content: ReactNode) => {
     const file = FILES.find((f) => f.id === id)!.file;
@@ -520,7 +560,12 @@ const TerminalPortfolio = () => {
               aria-label="Sanila's avatar, click to change her expression"
               onClick={cycleFace}
             >
-              <img src={avatarSrc(face)} alt="" />
+              <img
+                key={`${face}-${play}`}
+                src={avSrc}
+                data-mood={face}
+                alt=""
+              />
             </button>
             <div className="me">
               <b>Sanila Chowdhury</b>

@@ -158,7 +158,9 @@
   object-fit: contain;
   display: block;
   clip-path: inset(3px round 8px);
+  transform-origin: 50% 85%;
 }
+
 .tf .me {
   text-align: center;
   color: var(--dim);

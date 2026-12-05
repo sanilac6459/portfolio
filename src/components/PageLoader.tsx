@@ -42,7 +42,10 @@ const PageLoader = ({ children }: { children: React.ReactNode }) => {
       t += 550 + HOLD_MS;
     }
 
-    at(t, () => setFading(true));
+    at(t, () => {
+      setFading(true);
+      window.dispatchEvent(new Event("tf-loaded")); // tells the portfolio the loading screen is gone, so the avatar can wave
+    });
     at(t + FADE_MS, () => {
       setShow(false);
     });
