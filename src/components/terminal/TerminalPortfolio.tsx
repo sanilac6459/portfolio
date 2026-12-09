@@ -52,11 +52,12 @@ const QUESTION: [RegExp, SectionId | "ride"][] = [
   [/skill|stack|tech|language|tool|work with/, "skills"],
   [/\bwork|job|experience|intern|company|employ/, "experience"],
   [/reach|contact|email|hire|linkedin|github|resume/, "contact"],
-  [
-    /who|about|yourself|story|\bold\b|\bage\b|born|where.*from|grow up|where.*live/,
-    "about",
-  ],
+  [/who|about|yourself|story|where.*born|where.*from|grow up/, "about"],
 ];
+
+// Personal questions get a polite "that's a little personal" popup (not the kick-out popup)
+const PERSONAL =
+  /\b(single|married|marry|dating|date me|boyfriend|girlfriend|husband|wife|crush|relationship|religio\w*|muslim|christian|hindu|jewish|politic\w*|democrat|republican|vote|(?<!email )address|where do you live|live where|phone|salary|income|how much (do|did|will) you (make|earn|get paid)|pay you|money|family|parents|siblings|sister|brother|how old|old are you|your age|age\b|birthday|when were you born)/;
 
 // Inappropriate input closes the session (see the "kick" popup below)
 const BAD_WORDS = new RegExpMatcher({
@@ -239,6 +240,11 @@ const TerminalPortfolio = () => {
 
   // Popup for inappropriate input: counts down 3, 2, 1, then the session is closed
   const [kick, setKick] = useState<number | null>(null);
+  // Popup for questions the site can't answer (holds the question they asked)
+  const [noAnswer, setNoAnswer] = useState<{
+    q: string;
+    personal: boolean;
+  } | null>(null);
   useEffect(() => {
     if (kick === null) return;
     if (kick === 0) {
@@ -307,6 +313,11 @@ const TerminalPortfolio = () => {
       setKick(3);
       return;
     }
+    if (PERSONAL.test(c)) {
+      setFace("smile");
+      setNoAnswer({ q: raw.trim(), personal: true });
+      return;
+    }
     const m = c.match(/^(cat|open|cd|\.\/)\s*(.+)$/);
     if (m) {
       const want = m[2].replace(/\/$/, "");
@@ -338,6 +349,13 @@ const TerminalPortfolio = () => {
         }
         return go(q[1]);
       }
+    }
+
+    // a question (has a space or "?") that nothing above matched gets the "good question" popup
+    if (!MOOD[c] && /\s|\?/.test(c)) {
+      setFace("dizzy");
+      setNoAnswer({ q: raw.trim(), personal: false });
+      return;
     }
 
     setExtras((x) => [...x, { id: nextId.current++, cmd: c }]);
@@ -374,7 +392,9 @@ const TerminalPortfolio = () => {
   // Esc closes the game; the game can also ask to close itself
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && gameOpen) closeGame();
+      if (e.key !== "Escape") return;
+      if (gameOpen) closeGame();
+      setNoAnswer(null);
     };
     const onMsg = (e: MessageEvent) => {
       if (e.data === "close-game") closeGame();
@@ -525,13 +545,6 @@ const TerminalPortfolio = () => {
           </div>
         );
       default:
-        if (/\s|\?/.test(cmd))
-          return (
-            <p>
-              Good question! I don't have an answer for that here. Try one of
-              the buttons above, or <span className="hl">contact</span> me.
-            </p>
-          );
         return (
           <p>
             <span className="err">command not found: {cmd}</span> · type{" "}
@@ -855,6 +868,92 @@ const TerminalPortfolio = () => {
           )}
         </div>
       </div>
+
+      {noAnswer !== null && (
+        <div
+          className="qpop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="qpop-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setNoAnswer(null);
+          }}
+        >
+          <div className="kwin">
+            <div className="kbar">
+              <i />
+              <i />
+              <i />
+              <span>~/portfolio</span>
+              <button
+                type="button"
+                className="qx"
+                aria-label="Close"
+                onClick={() => setNoAnswer(null)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="kbody">
+              <p className="kp">
+                <span className="g">guest@sanila</span>{" "}
+                <span className="r">~/portfolio</span> {noAnswer.q}
+              </p>
+              {noAnswer.personal ? (
+                <p id="qpop-title">
+                  That's a little personal! I'd rather keep this space about my
+                  work, but feel free to ask about my{" "}
+                  <button
+                    type="button"
+                    className="qlink"
+                    onClick={() => {
+                      setNoAnswer(null);
+                      go("experience");
+                    }}
+                  >
+                    experience
+                  </button>{" "}
+                  or{" "}
+                  <button
+                    type="button"
+                    className="qlink"
+                    onClick={() => {
+                      setNoAnswer(null);
+                      go("projects");
+                    }}
+                  >
+                    projects
+                  </button>
+                  .
+                </p>
+              ) : (
+                <p id="qpop-title">
+                  Good question! I don't have an answer for that here. Try one
+                  of the buttons below the box, or{" "}
+                  <button
+                    type="button"
+                    className="qlink"
+                    onClick={() => {
+                      setNoAnswer(null);
+                      go("contact");
+                    }}
+                  >
+                    contact me
+                  </button>
+                  .
+                </p>
+              )}
+              <button
+                type="button"
+                className="qok"
+                onClick={() => setNoAnswer(null)}
+              >
+                Got it
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {kick !== null && (
         <div
