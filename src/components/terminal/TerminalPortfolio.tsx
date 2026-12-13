@@ -34,6 +34,8 @@ import {
 } from "./data";
 
 const SECTIONS = FILES.map((f) => f.id);
+// Laptops and desktops show one section at a time (the sidebar works like tabs); phones scroll
+const tabMode = () => window.matchMedia("(min-width: 901px)").matches;
 const COMMANDS = [...SECTIONS, "ride", "all", "help", "clear", "ls"];
 const ROSE = "/images/rose-terminal.png";
 const FONTS_URL =
@@ -236,6 +238,7 @@ const TerminalPortfolio = () => {
     return () => window.removeEventListener("tf-loaded", hello);
   }, [setFace]);
   const [active, setActive] = useState<SectionId | "ride">("whoami");
+  const [tab, setTab] = useState<SectionId>("whoami"); // the section shown in tab mode
   const [gameOpen, setGameOpen] = useState(false);
 
   // Popup for inappropriate input: counts down 3, 2, 1, then the session is closed
@@ -279,11 +282,20 @@ const TerminalPortfolio = () => {
   const histIdx = useRef(0);
   const nextId = useRef(1);
 
-  const go = useCallback((id: SectionId) => {
+  const go = useCallback((id: SectionId, fromLink = false) => {
     setActive(id);
+    setTab(id);
     lastSec.current = id;
     setFace(MOOD[id]);
     lockUntil.current = Date.now() + 900;
+    if (tabMode()) {
+      bodyRef.current?.scrollTo({ top: 0 });
+      // put the section in the address bar (#projects), so links can be shared and Back goes to the last section
+      const hash = id === "whoami" ? "home" : id;
+      if (!fromLink && window.location.hash.slice(1) !== hash)
+        window.history.pushState(null, "", `#${hash}`);
+      return;
+    }
     if (id === "whoami") bodyRef.current?.scrollTo({ top: 0 });
     else secRefs.current[id]?.scrollIntoView({ block: "start" });
   }, []);
@@ -358,6 +370,7 @@ const TerminalPortfolio = () => {
       return;
     }
 
+    if (tabMode() && lastSec.current !== "whoami") go("whoami"); // command replies show on Home
     setExtras((x) => [...x, { id: nextId.current++, cmd: c }]);
     if (MOOD[c]) setFace(MOOD[c]);
     else setFace("dizzy"); // confused "?!" face when a command or question isn't recognized
@@ -370,7 +383,7 @@ const TerminalPortfolio = () => {
   // Highlight the section you're reading and change the avatar to match
   const onScroll = () => {
     const body = bodyRef.current;
-    if (!body || Date.now() < lockUntil.current) return;
+    if (!body || tabMode() || Date.now() < lockUntil.current) return;
     let cur: SectionId = "whoami";
     const atBottom =
       body.scrollTop + body.clientHeight >= body.scrollHeight - 4;
@@ -428,7 +441,8 @@ const TerminalPortfolio = () => {
       location.hash.slice(1) || location.pathname.slice(1)
     ).toLowerCase();
     const id = LINK_TO_SECTION[key];
-    if (id) window.setTimeout(() => go(id), 50);
+    if (id) window.setTimeout(() => go(id, true), 50);
+    else if (tabMode()) window.setTimeout(() => go("whoami", true), 50);
   }, [location.pathname, location.hash, go]);
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
@@ -458,9 +472,10 @@ const TerminalPortfolio = () => {
   const section = (id: SectionId, content: ReactNode) => {
     const file = FILES.find((f) => f.id === id)!.file;
     const label = id === "whoami" ? "whoami" : `cat ${file}`;
+    const next = FILES[FILES.findIndex((f) => f.id === id) + 1]; // shown at the bottom of each tab
     return (
       <section
-        className="sec"
+        className={`sec${tab === id ? " show" : ""}`}
         id={`sec-${id}`}
         ref={(el) => {
           secRefs.current[id] = el;
@@ -487,6 +502,11 @@ const TerminalPortfolio = () => {
           <div className="filebox">
             <div className="out">{content}</div>
           </div>
+        )}
+        {next && (
+          <button className="nextbtn" type="button" onClick={() => go(next.id)}>
+            next: {next.label} →
+          </button>
         )}
       </section>
     );

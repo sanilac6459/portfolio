@@ -137,7 +137,7 @@
   border-right: 1px solid var(--line);
 }
 .tf .av {
-  width: 150px;
+  width: 176px;
   aspect-ratio: 1;
   align-self: center;
   display: grid;
@@ -1196,5 +1196,155 @@
 @media (prefers-reduced-motion: reduce) {
   .tf .qpop {
     animation: none;
+  }
+}
+
+/* Bigger floating window + more breathing room on laptops and desktops (phones keep their own layout) */
+@media (min-width: 901px) {
+  .tf {
+    padding: clamp(18px, 3.5vh, 44px) clamp(24px, 5vw, 80px);
+    line-height: 1.7;
+  }
+  .tf .win {
+    max-width: 1240px;
+  }
+  .tf .main {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+  .tf .side {
+    padding: 26px 20px;
+    gap: 16px;
+  }
+  .tf .body {
+    padding: 60px clamp(40px, 5vw, 96px) 96px;
+  }
+  .tf .sec {
+    max-width: 1120px;
+  }
+  .tf .sec + .sec {
+    margin-top: 88px;
+  }
+  .tf .card:not(.proj .card) {
+    padding: 22px 26px;
+  }
+  .tf .job {
+    padding-bottom: 38px;
+  }
+}
+
+/* One section at a time on laptops and desktops: the sidebar works like tabs (phones keep scrolling) */
+.tf .nextbtn {
+  display: none;
+}
+@media (min-width: 901px) {
+  .tf .sec {
+    display: none;
+  }
+  .tf .sec.show {
+    display: block;
+    animation: tab-in 0.28s ease;
+  }
+  .tf .sec + .sec {
+    margin-top: 0;
+  }
+  .tf .nextbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 40px;
+    cursor: pointer;
+    font:
+      14px "JetBrains Mono",
+      ui-monospace,
+      monospace;
+    color: var(--path);
+    background: none;
+    border: 1px dashed var(--line2);
+    border-radius: 10px;
+    padding: 10px 16px;
+  }
+  .tf .nextbtn:hover {
+    border-style: solid;
+    border-color: var(--rose);
+  }
+}
+@keyframes tab-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tf .sec.show {
+    animation: none;
+  }
+}
+
+/* Shorter laptop screens: shrink the sidebar a little so every link fits without scrolling */
+@media (min-width: 901px) and (max-height: 820px) {
+  .tf .rpic {
+    aspect-ratio: 16 / 5.3;
+  }
+  .tf .side {
+    padding-top: clamp(12px, 2.5vh, 22px);
+    padding-bottom: 14px;
+    gap: clamp(6px, 1.4vh, 14px);
+  }
+  .tf .av {
+    width: clamp(100px, 17.9vh, 170px);
+  }
+  .tf .me {
+    margin-top: 0;
+  }
+  .tf .me i {
+    font-size: 13px;
+    line-height: 1.4;
+    margin-top: 4px;
+  }
+  .tf .rpic {
+    aspect-ratio: 16 / 7.5;
+  }
+  .tf .tree {
+    gap: 0;
+  }
+  .tf .tree .f {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .tf .body {
+    padding-top: 36px;
+  }
+}
+@media (min-width: 901px) and (max-height: 700px) {
+  .tf .rpic {
+    aspect-ratio: 16 / 4.6;
+  }
+  .tf .me i {
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+  .tf .tree .f {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+}
+/* a little breathing room between the quote and the game preview */
+@media (min-width: 901px) {
+  .tf .me {
+    margin-bottom: clamp(6px, 1.6vh, 14px);
+  }
+}
+@media (min-width: 901px) and (max-height: 820px) {
+  .tf .side {
+    padding-bottom: 6px;
+  }
+}
+@media (min-width: 901px) and (max-height: 620px) {
+  .tf .av {
+    width: 92px;
   }
 }
