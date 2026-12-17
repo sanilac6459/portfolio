@@ -33,6 +33,63 @@ import {
   type SectionId,
 } from "./data";
 
+// Company logos (files live in public/images)
+const LOGOS: [string, string][] = [
+  ["Trance4mation", "/images/trance4mation.jpeg"],
+  ["MTA", "/images/mta.jpeg"],
+  ["Tech Prep", "/images/ctp.jpeg"],
+  ["Computer Science Club", "/images/cs-club.jpeg"],
+  ["Permanence", "/images/permanence.jpeg"],
+  ["NYCHA", "/images/nycha.png"],
+  ["Labor Relations", "/images/nyc-olr.jpeg"],
+];
+const logoOf = (company: string) =>
+  LOGOS.find(([k]) => company.includes(k))?.[1];
+
+// Projects: "01", the file name in "cat cuny-marketplace.md", and the small terminal line
+const pad = (n: number) => String(n).padStart(2, "0");
+const fileName = (name: string) => {
+  const words = name.split(" — ")[0].toLowerCase().split(/\s+/);
+  return (words.length > 2 ? words.slice(0, 1) : words).join("-");
+};
+const ProjCmd = ({ children }: { children: ReactNode }) => (
+  <div className="pcmd">
+    <span className="pp">~/projects</span> <span className="pa">❯</span>{" "}
+    {children}
+  </div>
+);
+
+// "Aug 2026 – Present" -> "5 mos", "Jul – Aug 2024" -> "2 mos" (counts both months)
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+const howLong = (dates: string) => {
+  const [a, b = a] = dates.split("–").map((x) => x.trim());
+  const year = (x: string) => Number(x.match(/\d{4}/)?.[0]);
+  const month = (x: string) => MONTHS.indexOf(x.slice(0, 3));
+  const now = new Date();
+  const endY = b === "Present" ? now.getFullYear() : year(b);
+  const endM = b === "Present" ? now.getMonth() : month(b);
+  const startY = year(a) || endY;
+  const n = (endY - startY) * 12 + (endM - month(a)) + 1;
+  const y = Math.floor(n / 12),
+    m = n % 12;
+  const part = (v: number, w: string) =>
+    v ? `${v} ${w}${v > 1 ? "s" : ""}` : "";
+  return [part(y, "yr"), part(m, "mo")].filter(Boolean).join(" ");
+};
+
 const SECTIONS = FILES.map((f) => f.id);
 // Laptops and desktops show one section at a time (the sidebar works like tabs); phones scroll
 const tabMode = () => window.matchMedia("(min-width: 901px)").matches;
@@ -745,12 +802,25 @@ const TerminalPortfolio = () => {
                       src={ROSE}
                       alt=""
                     />
-                    <div>
-                      <span className="r">{j.role}</span>
-                      {j.current && <span className="now">NOW</span>}
+                    <div className="jh">
+                      {logoOf(j.company) && (
+                        <img className="lg" src={logoOf(j.company)} alt="" />
+                      )}
+                      <div>
+                        <div>
+                          <span className="r">{j.role}</span>
+                          {j.current && <span className="now">NOW</span>}
+                        </div>
+                        <div className="c">
+                          {j.company}{" "}
+                          <span className="loc">· New York, NY</span>
+                        </div>
+                        <div className="d">
+                          <span className="dt">{j.dates}</span> ·{" "}
+                          {howLong(j.dates)}
+                        </div>
+                      </div>
                     </div>
-                    <div className="c">{j.company}</div>
-                    <div className="d">{j.dates} · New York, NY</div>
                     <ul>
                       {j.bullets.map((b) => (
                         <li key={b.slice(0, 30)}>{b}</li>
@@ -794,40 +864,52 @@ const TerminalPortfolio = () => {
               <>
                 <div className="proj">
                   {PROJECTS.map((p, i) => (
-                    <div className="card" key={p.name}>
-                      <div className="shot">
-                        <img
-                          src={p.image}
-                          alt={`${p.name} screenshot`}
-                          loading="lazy"
-                          onError={(e) => {
-                            (
-                              e.currentTarget.parentElement as HTMLElement
-                            ).style.display = "none";
-                          }}
-                        />
+                    <div className="pwin" key={p.name}>
+                      <div className="pbar">
+                        <i />
+                        <i />
+                        <i />
+                        <span>~/sanila/projects</span>
+                        <b>
+                          {pad(i + 1)} / {pad(PROJECTS.length)}
+                        </b>
                       </div>
-                      <div className="d">
-                        project {String(i + 1).padStart(2, "0")}
-                      </div>
-                      <h3>{p.name}</h3>
-                      <p className="tl">{p.tagline}</p>
-                      <p>{p.blurb}</p>
-                      <IconStack tech={p.tech} />
-                      <div className="links">
-                        {p.live && (
-                          <a href={p.live} {...ext}>
-                            live preview ↗
-                          </a>
-                        )}
-                        <a href={p.github} {...ext}>
-                          github ↗
-                        </a>
+                      <div className="pbody">
+                        <div className="pshot">
+                          <img
+                            src={p.image}
+                            alt={`${p.name} screenshot`}
+                            loading="lazy"
+                            onError={(e) => {
+                              (
+                                e.currentTarget.parentElement as HTMLElement
+                              ).style.display = "none";
+                            }}
+                          />
+                        </div>
+                        <div className="ptext">
+                          <ProjCmd>cat {fileName(p.name)}.md</ProjCmd>
+                          <h3>{p.name}</h3>
+                          <p className="tl">{p.tagline}</p>
+                          <p className="pd">{p.blurb}</p>
+                          <ProjCmd>ls stack/</ProjCmd>
+                          <IconStack tech={p.tech} />
+                          <div className="pbtns">
+                            {p.live && (
+                              <a className="pbtn main" href={p.live} {...ext}>
+                                Live preview ↗
+                              </a>
+                            )}
+                            <a className="pbtn" href={p.github} {...ext}>
+                              GitHub ↗
+                            </a>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   ))}
                 </div>
-                <p className="roles" style={{ marginTop: 14 }}>
+                <p className="roles" style={{ marginTop: 22 }}>
                   more on{" "}
                   <a href={CONTACT.github} {...ext}>
                     github.com/sanilac6459 ↗

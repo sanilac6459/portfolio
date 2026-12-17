@@ -546,6 +546,26 @@
 .tf .job .c {
   color: var(--path);
 }
+.tf .jh {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.tf .job .loc {
+  color: var(--dim);
+}
+.tf .job .dt {
+  color: var(--path);
+}
+.tf .lg {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  flex: none;
+  object-fit: cover;
+  background: #fff;
+  border: 1px solid var(--line);
+}
 .tf .job .d {
   color: var(--dim);
   font-size: 13px;
@@ -1346,5 +1366,193 @@
 @media (min-width: 901px) and (max-height: 620px) {
   .tf .av {
     width: 92px;
+  }
+}
+
+/* Projects: one small terminal window per project, two per row */
+.tf .filebox:has(.proj) {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.tf .proj {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: stretch;
+}
+.tf .pwin {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--win);
+  border: 1px solid var(--line2);
+  border-radius: 14px;
+  box-shadow: 0 18px 40px -30px rgba(var(--rose-rgb), 0.5);
+}
+/* hover: the project window lifts up */
+.tf .pwin {
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+.tf .pwin:hover {
+  transform: translateY(-6px);
+  border-color: var(--rose);
+  box-shadow: 0 28px 50px -26px rgba(var(--rose-rgb), 0.6);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tf .pwin,
+  .tf .pwin:hover {
+    transition: none;
+    transform: none;
+  }
+}
+.tf .pbar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 14px;
+  background: var(--bar);
+  border-bottom: 1px solid var(--line);
+}
+.tf .pbar i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+.tf .pbar i:nth-child(2) {
+  background: #febc2e;
+}
+.tf .pbar i:nth-child(3) {
+  background: #28c840;
+}
+.tf .pbar span,
+.tf .pbar b {
+  font:
+    500 12.5px "JetBrains Mono",
+    ui-monospace,
+    monospace;
+  color: var(--dim);
+}
+.tf .pbar span {
+  flex: 1;
+  text-align: center;
+}
+.tf .pbody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+}
+.tf .pshot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.tf .ptext {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.tf .pcmd {
+  font:
+    12.5px "JetBrains Mono",
+    ui-monospace,
+    monospace;
+  color: var(--fg);
+  margin: 0 0 8px;
+}
+.tf .pcmd .pp {
+  color: var(--mint);
+}
+.tf .pcmd .pa {
+  color: var(--arrow);
+}
+.tf .ptext h3 {
+  font:
+    600 19px/1.25 Inter,
+    system-ui,
+    sans-serif;
+  margin: 0 0 4px;
+  color: var(--head);
+}
+.tf .ptext .tl {
+  font:
+    italic 400 14.5px/1.4 Inter,
+    system-ui,
+    sans-serif;
+  color: var(--path);
+  margin: 0 0 10px;
+}
+.tf .ptext .pd {
+  margin: 0 0 14px;
+  color: var(--fg2);
+  font-size: 14px;
+}
+.tf .ptext .istack {
+  margin: 0 0 16px;
+}
+.tf .pbtns {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line2);
+}
+.tf .pbtn {
+  flex: none;
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font:
+    600 13px Inter,
+    system-ui,
+    sans-serif;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line2);
+  color: var(--path);
+}
+.tf .pbtn:hover {
+  border-color: var(--rose);
+  background: rgba(var(--rose-rgb), 0.06);
+}
+.tf .pbtn.main {
+  background: var(--btn);
+  border-color: var(--btn);
+  color: #fff;
+}
+.tf .pbtn.main:hover {
+  filter: brightness(1.08);
+  background: var(--btn);
+}
+/* odd number of projects: the last one spans both columns, screenshot left, text right */
+.tf .pwin:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.tf .pwin:last-child:nth-child(odd) .pbody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+}
+/* phones: one per row */
+@media (max-width: 700px) {
+  .tf .proj {
+    grid-template-columns: 1fr;
+  }
+  .tf .pwin:last-child:nth-child(odd) .pbody {
+    display: flex;
   }
 }
