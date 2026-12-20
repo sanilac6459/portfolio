@@ -990,7 +990,7 @@
           <div class="who"><span class="live"></span>your conductor</div>
           <p class="say" id="say">
             Welcome to the S line! Press “enter the station” and I'll show you
-            around. ♡
+            around.
           </p>
         </div>
       </div>
@@ -1177,9 +1177,9 @@
           name: "Your Team?",
           spoken: "Your Team",
           yr: "next",
-          title: "Last stop: your team? ♡",
+          title: "Last stop: your team?",
           text: "Open to SWE and data analyst roles. Let's build something.",
-          lesson: "The next chapter. Let's build something with purpose ♡",
+          lesson: "The next chapter. Let's build something with purpose",
         },
       ];
       const EMAIL = "mailto:sanilachowdhury@gmail.com";
@@ -1408,7 +1408,7 @@
       // Edit the looks here (skin, hair, coat, long hair) to match each person.
       const FRIENDS = {
         0: {
-          hi: "Hi Sanila!",
+          hi: "Ah, there's my best friend Sanila!",
           reply: "Hi Rajab!",
           people: [
             // navy hijab, black leather jacket
@@ -1423,9 +1423,30 @@
             },
           ],
         },
+        2: {
+          hi: "Hey Sanila! How's the tech journey going?",
+          reply: "Hi Mr. Goldberg! Going great!",
+          people: [
+            // balding with short grey hair on the sides, grey beard, purple dress shirt, blue striped tie, dark pants
+            {
+              name: "Mr. Goldberg",
+              skin: "#e0b49a",
+              hair: "rgba(150,146,142,.85)",
+              long: false,
+              buzz: true,
+              beard: true,
+              coat: "#5e2f73",
+              inner: "#5e2f73",
+              tie: "#5b6fd6",
+              pants: "#26262b",
+              s: 1.03,
+            },
+          ],
+        },
         6: {
-          hi: "Hi Sanila!",
-          reply: "Hi Abu! Hi Quinn!",
+          hi: "That's my programmer! How are the numbers in your dashboard?",
+          by: "Quinn",
+          reply: "Looking good! Hi Quinn! Hi Abu!",
           people: [
             // black hair swept up on top, black glasses, beard, navy suit, white shirt, blue tie
             {
@@ -2283,7 +2304,7 @@
         phase = "final";
         finalT = 0;
         $("lbl").textContent = "last stop";
-        $("msg").textContent = "Your Team? · everyone please leave the train ♡";
+        $("msg").textContent = "Your Team? · everyone please leave the train";
         sfx.chime();
         voice.play([["arrival", LAST]], false);
         narrate(LAST);
@@ -3215,7 +3236,7 @@
               : Math.min(1, (t - I.talk[0]) * 5, (I.talk[1] - t) * 4);
           const headTop = foot - 37 * s;
           bigBubble(
-            ["Hi, I'm Sanila!", "Come along on my journey ♡"],
+            ["Hi, I'm Sanila!", "Come along on my journey"],
             L.bigX,
             headTop - 16,
             L.bigX,
@@ -3614,7 +3635,7 @@
               } else {
                 roses++;
                 sfx.rose();
-                say(`rose ${roses} of ${LAST} ♡`);
+                say(`rose ${roses} of ${LAST}`);
               }
               updateHUD();
             }
@@ -4325,9 +4346,16 @@
         // windows along the whole train, skipping the doors
         ctx.fillStyle = "#1a2530";
         const doors = doorRects();
-        for (let wx = bx + 16; wx < bx + bl - 40; wx += 34) {
+        // windows stop before the front, leaving room for the S sign
+        for (let wx = bx + 16; wx + 24 < bx + bl - 42; wx += 34) {
           if (doors.some((d) => wx + 24 > d.x - 4 && wx < d.x + d.w + 4))
             continue;
+          // and skip any window that would sit on a gap between cars
+          const gaps = [
+            ext.l > 30 ? x - 2 : null,
+            ext.r > 30 ? x + len - 1 : null,
+          ].filter((g) => g !== null);
+          if (gaps.some((g) => wx + 24 > g - 4 && wx < g + 7)) continue;
           rr(wx, top + 18, 24, 26, 3);
           ctx.fill();
         }
@@ -6532,14 +6560,18 @@
           const a = fadeIn(greetT, 0, 2.3),
             mid = ws.reduce((t, w) => t + w.x, 0) / ws.length;
           // above the tallest friend's head, not over their faces
+          // "by" = only that friend talks (the bubble points at them); otherwise everyone says it together
+          const sp = F.by ? ws.filter((w) => w.name === F.by) : [];
+          const who = sp.length ? sp : ws,
+            at = sp.length ? sp[0].x : mid;
           if (a)
             bubble(
               F.hi,
-              mid,
+              at,
               FLOOR -
                 37.2 * 1.12 * PSCALE * Math.max(...ws.map((w) => w.s)) -
                 24,
-              ws.map((w) => w.x),
+              who.map((w) => w.x),
               a,
             );
         }

@@ -113,7 +113,7 @@ export const JOBS: Job[] = [
   {
     role: "Software Engineer Intern",
     company: "Trance4mation Games",
-    dates: "Aug 2026 – Present",
+    dates: "August 2026 – Present",
     current: true,
     tech: ["React", "Socket.io"],
     bullets: [
@@ -125,7 +125,7 @@ export const JOBS: Job[] = [
   {
     role: "Data Analyst Intern",
     company: "Metropolitan Transportation Authority (MTA)",
-    dates: "Jan 2026 – Present",
+    dates: "January 2026 – Present",
     current: true,
     tech: ["Python", "Pandas", "NumPy", "Power BI", "DAX", "Power Query"],
     bullets: [
@@ -137,7 +137,7 @@ export const JOBS: Job[] = [
   {
     role: "Software Engineer Fellow",
     company: "CUNY Tech Prep",
-    dates: "Jul 2025 – May 2026",
+    dates: "July 2025 – May 2026",
     tech: [
       "React",
       "Next.js",
@@ -156,7 +156,7 @@ export const JOBS: Job[] = [
   {
     role: "Tech Lead",
     company: "Computer Science Club at Hunter College",
-    dates: "Aug 2025 – Aug 2026",
+    dates: "August 2025 – August 2026",
     tech: [],
     bullets: [
       "Drove technical initiatives and club growth by proposing new programs, coordinating events, and supporting strategic planning, increasing engagement and learning opportunities for CS students",
@@ -167,7 +167,7 @@ export const JOBS: Job[] = [
   {
     role: "Web Developer",
     company: "Computer Science Club at Hunter College",
-    dates: "Jan 2025 – Aug 2025",
+    dates: "January 2025 – August 2025",
     tech: ["Figma"],
     bullets: [
       "Led the planning and design phases of the club website revamp by creating detailed prototypes and layouts using Figma, aiming to enhance the site’s visual appeal and overall user experience",
@@ -176,7 +176,7 @@ export const JOBS: Job[] = [
   {
     role: "Software Engineer Intern",
     company: "Permanence AI",
-    dates: "Jan 2025",
+    dates: "January 2025",
     tech: ["Python", "OpenAI API"],
     bullets: [
       "Tested OpenAI models across temperature and token configurations and optimized prompt design to reduce token usage by ~15% while improving output quality with fewer queries",
@@ -186,7 +186,7 @@ export const JOBS: Job[] = [
   {
     role: "IT Service Management Intern",
     company: "New York City Housing Authority (NYCHA)",
-    dates: "Jul – Aug 2024",
+    dates: "July 2024 – August 2024",
     tech: ["ServiceNow", "R Markdown"],
     bullets: [
       "Completed ServiceNow training in IT Service Management, with a focus on Knowledge Base and Incident Management to strengthen expertise in improving user experience and facilitating incident resolution",
@@ -198,7 +198,7 @@ export const JOBS: Job[] = [
   {
     role: "Cybersecurity Intern",
     company: "The City of New York Office of Labor Relations",
-    dates: "Jul – Aug 2022",
+    dates: "July 2022 – August 2022",
     tech: ["Linux"],
     bullets: [
       "Obtained a comprehensive understanding of cybersecurity by engaging in a panel led by the Center for Internet Security",
