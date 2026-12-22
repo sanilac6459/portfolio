@@ -2041,3 +2041,49 @@
     padding-bottom: 4vh; /* sits a touch above true center, which looks more balanced */
   }
 }
+
+/* Roses and a lantern hanging from the top-right corner of Home (laptops and desktops only) */
+.tf .lantern {
+  display: none;
+}
+@media (min-width: 901px) {
+  .tf .body {
+    position: relative;
+  }
+  .tf #sec-whoami {
+    position: relative;
+    z-index: 1;
+  }
+  .tf .lantern {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: min(
+      38%,
+      520px
+    ); /* scales with the window so it never reaches your text */
+    max-height: 80%;
+    height: auto;
+    object-fit: contain;
+    object-position: right top;
+    pointer-events: none;
+    user-select: none;
+    animation: lantern-in 0.7s ease both;
+  }
+}
+@keyframes lantern-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tf .lantern {
+    animation: none;
+  }
+}

@@ -933,6 +933,14 @@ const TerminalPortfolio = () => {
                 </p>
               </div>,
             )}
+            {tab === "whoami" && (
+              <img
+                className="lantern"
+                src="/images/rose-lantern.webp"
+                alt=""
+                aria-hidden="true"
+              />
+            )}
 
             {section(
               "about",
