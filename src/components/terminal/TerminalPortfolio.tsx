@@ -763,10 +763,12 @@ const TerminalPortfolio = () => {
     lockUntil.current = Date.now() + 900;
     if (tabMode()) {
       bodyRef.current?.scrollTo({ top: 0 });
-      // put the section in the address bar (#projects), so links can be shared and Back goes to the last section
+      // put the section in the address bar (#projects) so links can be shared.
+      // replaceState (not pushState) keeps the tab's history at one page, which browsers
+      // require before they let the kick-out popup close the tab.
       const hash = id === "whoami" ? "home" : id;
       if (!fromLink && window.location.hash.slice(1) !== hash)
-        window.history.pushState(null, "", `#${hash}`);
+        window.history.replaceState(null, "", `#${hash}`);
       return;
     }
     if (id === "whoami") bodyRef.current?.scrollTo({ top: 0 });
