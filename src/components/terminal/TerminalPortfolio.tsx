@@ -336,6 +336,7 @@ const HOBBY_REPLY =
 type ChatReply = string | ((m: RegExpMatchArray) => string);
 const aOrAn = (w: string) => (/^[aeiou]/i.test(w) ? "an" : "a");
 const LATEST = PROJECTS[0]; // the first project in data.ts counts as the most recent
+const FIRST = PROJECTS[PROJECTS.length - 1]; // the last project in data.ts is the oldest
 // "Metropolitan Transportation Authority (MTA)" reads as "the MTA"
 const shortCompany = (c: string) => c.replace(/^.*\((.+)\)$/, "the $1");
 const NOW_JOBS = JOBS.filter((j) => j.current).map(
@@ -391,7 +392,13 @@ const CHAT_REPLIES: [RegExp, ChatReply, ChatGo?][] = [
     "contact",
   ],
   [
-    /built|build|project|made|marketplace|hunterconnect|phil\b|styleme|keysanity|\bapps?\b/,
+    /\b(first|earliest|oldest)\b.*\b(project|built|build|made|app)|\b(project|built|made)\b.*\b(first|earliest|oldest)\b/,
+    `My first project was ${FIRST.name} (${FIRST.tagline.replace(/\.$/, "")}). To see more, view my Projects section.`,
+    "projects",
+  ],
+  [
+    // general "what have you built" questions only; anything more specific goes to the AI
+    /what (have|did) you (built|build|made|make|create|work on)|\b(your|any|the) projects\b|what.*projects|show me .*(work|projects)|\b(latest|newest|recent|most recent)\b.*\b(project|built|made|app)/,
     `I recently made ${LATEST.name}, which is ${LATEST.tagline.replace(/\.$/, "")}. To see more, view my Projects section.`,
     "projects",
   ],
@@ -435,7 +442,7 @@ const CHAT_PROFILE = [
   `Roles: ${ROLES.join(", ")}.`,
   `Open to: new grad software engineering and data analyst roles.`,
   `Experience:\n${JOBS.map((j) => `- ${j.role} at ${j.company} (${j.dates}${j.current ? ", current" : ""}). Tech: ${j.tech.join(", ")}. ${j.bullets.join(" ")}`).join("\n")}`,
-  `Projects:\n${PROJECTS.map((p) => `- ${p.name}: ${p.tagline} ${p.blurb} Tech: ${p.tech.join(", ")}.`).join("\n")}`,
+  `Projects (newest first, so the last one is my first/earliest project):\n${PROJECTS.map((p) => `- ${p.name}: ${p.tagline} ${p.blurb} Tech: ${p.tech.join(", ")}.`).join("\n")}`,
   `Skills:\n${SKILLS.map(([g, list]) => `- ${g}: ${list.join(", ")}`).join("\n")}`,
   `Hobbies: ${HOBBY_REPLY}`,
   `Fun facts: I love Thai, Japanese, Chinese, Korean, Yemeni, and desi food. I listen to pretty much everything and used to be a big K-pop fan. I was on the girls' varsity tennis team senior year of high school. I played a little piano in high school but it's not a hobby.`,
