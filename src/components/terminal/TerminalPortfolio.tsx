@@ -441,6 +441,21 @@ const CHAT_PROFILE = [
   `Fun facts: I love Thai, Japanese, Chinese, Korean, Yemeni, and desi food. I listen to pretty much everything and used to be a big K-pop fan. I was on the girls' varsity tennis team senior year of high school. I played a little piano in high school but it's not a hobby.`,
   `Site: I built a subway game, "Ride the S Line", about my journey in tech. Contact: ${CONTACT.email}, LinkedIn ${CONTACT.linkedin}, GitHub ${CONTACT.github}.`,
 ].join("\n");
+// Names of your projects and companies (from data.ts), e.g. "CUNY Marketplace", "MTA", "Phil", "TRILL"
+const SPECIFIC = new RegExp(
+  `\\b(${[
+    "trill",
+    ...PROJECTS.map((p) => p.name.split(/\s+[—–-]\s+/)[0]),
+    ...JOBS.flatMap((j) => [
+      j.company.replace(/\s*\(.*\)$/, ""),
+      j.company.match(/\((.+)\)$/)?.[1] ?? "",
+      j.company.split(" ")[0].length > 4 ? j.company.split(" ")[0] : "",
+    ]),
+  ]
+    .filter(Boolean)
+    .map((n) => n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("|")})\\b`,
+);
 const AI_PER_VISIT = 15; // after this many AI answers, the chat points people to Contact
 const CHAT_UNKNOWN =
   "Good question! I don't have an answer for that here. Try asking about my projects, experience, or skills, or reach out to me directly.";
@@ -512,10 +527,12 @@ const ChatPanel = ({
       onFace("smile");
       return botSays(CHAT_PERSONAL);
     }
-    for (const [re, reply, go] of CHAT_REPLIES) {
-      const m = c.match(re);
-      if (m) return botSays(typeof reply === "string" ? reply : reply(m), go);
-    }
+    // questions about one specific project or job skip the scripted replies and go to the AI
+    if (!SPECIFIC.test(c))
+      for (const [re, reply, go] of CHAT_REPLIES) {
+        const m = c.match(re);
+        if (m) return botSays(typeof reply === "string" ? reply : reply(m), go);
+      }
     // nothing scripted matched: ask the AI (falls back to the old reply if it's unavailable)
     if (aiUsed.current >= AI_PER_VISIT) {
       onFace("dizzy");
