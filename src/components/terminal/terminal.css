@@ -157,7 +157,9 @@
   height: 74%;
   object-fit: contain;
   display: block;
-  clip-path: inset(3px round 8px);
+  clip-path: inset(
+    2.3% round 6%
+  ); /* scales with the avatar so small sizes (phones) aren't cut off */
   transform-origin: 50% 85%;
 }
 
@@ -991,7 +993,7 @@
   /* Phone menu: avatar + game on top, all 6 sections visible below (no sideways swiping) */
   .tf .side {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-columns: 56px minmax(0, 1fr);
     align-items: center;
     gap: 8px 10px;
     padding: 10px;
@@ -1000,7 +1002,7 @@
     border-bottom: 1px solid var(--line);
   }
   .tf .av {
-    width: 44px;
+    width: 56px;
     grid-column: 1;
     grid-row: 1;
   }
@@ -2060,8 +2062,8 @@
     top: 0;
     right: 0;
     width: min(
-      38%,
-      520px
+      30%,
+      420px
     ); /* scales with the window so it never reaches your text */
     max-height: 80%;
     height: auto;
