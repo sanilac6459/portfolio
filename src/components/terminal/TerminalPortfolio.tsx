@@ -309,7 +309,7 @@ function useTypedRole() {
   return text;
 }
 
-// ---------- Chat: scripted replies only (no AI), so it can't make anything up ----------
+// ---------- Chat: scripted replies first, then AI (api/chat.js) for anything else ----------
 type ChatGo = SectionId | "ride";
 type ChatMsg = { id: number; from: "bot" | "me"; text: string; go?: ChatGo };
 const CHAT_NAMES: Record<ChatGo, string> = {
@@ -428,6 +428,20 @@ const CHAT_REPLIES: [RegExp, ChatReply, ChatGo?][] = [
 ];
 const CHAT_PERSONAL =
   "That's a little personal, so I'll keep it to myself! Ask me about my projects, experience, or skills instead.";
+// What the AI knows about you, built from data.ts so it stays up to date
+const CHAT_PROFILE = [
+  `Name: Sanila Chowdhury. Born and raised in NYC.`,
+  `About: ${ABOUT.join(" ")}`,
+  `Roles: ${ROLES.join(", ")}.`,
+  `Open to: new grad software engineering and data analyst roles.`,
+  `Experience:\n${JOBS.map((j) => `- ${j.role} at ${j.company} (${j.dates}${j.current ? ", current" : ""}). Tech: ${j.tech.join(", ")}. ${j.bullets.join(" ")}`).join("\n")}`,
+  `Projects:\n${PROJECTS.map((p) => `- ${p.name}: ${p.tagline} ${p.blurb} Tech: ${p.tech.join(", ")}.`).join("\n")}`,
+  `Skills:\n${SKILLS.map(([g, list]) => `- ${g}: ${list.join(", ")}`).join("\n")}`,
+  `Hobbies: ${HOBBY_REPLY}`,
+  `Fun facts: I love Thai, Japanese, Chinese, Korean, Yemeni, and desi food. I listen to pretty much everything and used to be a big K-pop fan. I was on the girls' varsity tennis team senior year of high school. I played a little piano in high school but it's not a hobby.`,
+  `Site: I built a subway game, "Ride the S Line", about my journey in tech. Contact: ${CONTACT.email}, LinkedIn ${CONTACT.linkedin}, GitHub ${CONTACT.github}.`,
+].join("\n");
+const AI_PER_VISIT = 15; // after this many AI answers, the chat points people to Contact
 const CHAT_UNKNOWN =
   "Good question! I don't have an answer for that here. Try asking about my projects, experience, or skills, or reach out to me directly.";
 
@@ -449,6 +463,7 @@ const ChatPanel = ({
   const nextId = useRef(1);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const aiUsed = useRef(0);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
@@ -501,8 +516,43 @@ const ChatPanel = ({
       const m = c.match(re);
       if (m) return botSays(typeof reply === "string" ? reply : reply(m), go);
     }
-    onFace("dizzy");
-    botSays(CHAT_UNKNOWN, "contact");
+    // nothing scripted matched: ask the AI (falls back to the old reply if it's unavailable)
+    if (aiUsed.current >= AI_PER_VISIT) {
+      onFace("dizzy");
+      return botSays(CHAT_UNKNOWN, "contact");
+    }
+    aiUsed.current++;
+    const history = [...msgs, { id: 0, from: "me" as const, text: q }]
+      .slice(-8)
+      .map(({ from, text }) => ({ from, text }));
+    setTyping(true);
+    fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: history, profile: CHAT_PROFILE }),
+    })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((d: { text?: string; go?: ChatGo }) => {
+        if (!d.text) throw new Error("empty");
+        onFace("smile");
+        setMsgs((m) => [
+          ...m,
+          { id: nextId.current++, from: "bot", text: d.text!, go: d.go },
+        ]);
+      })
+      .catch(() => {
+        onFace("dizzy");
+        setMsgs((m) => [
+          ...m,
+          {
+            id: nextId.current++,
+            from: "bot",
+            text: CHAT_UNKNOWN,
+            go: "contact",
+          },
+        ]);
+      })
+      .finally(() => setTyping(false));
   };
 
   const send = (e: FormEvent) => {
@@ -541,7 +591,7 @@ const ChatPanel = ({
             <b>Sanila's chat</b>
             <small>
               <i />
-              auto-replies · ask me anything
+              AI replies · may make mistakes
             </small>
           </span>
           <button
