@@ -223,7 +223,7 @@ export const PROJECTS: Project[] = [
     name: "CUNY Marketplace",
     tagline: "Facebook Marketplace, but just for CUNY students.",
     blurb:
-      "Verified CUNY students buy and sell textbooks, electronics, and furniture, with messaging, ratings, and reports. Team of 5; I'm co-PM and on the backend.",
+      "Verified CUNY students buy and sell textbooks, electronics, and furniture, with messaging, ratings, and reports.",
     image: "/images/cuny-marketplace.png",
     tech: [
       "React",
